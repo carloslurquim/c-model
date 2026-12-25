@@ -3,16 +3,25 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
+from typing import NoReturn
 
 from .. import __version__
 
 
+class _Parser(argparse.ArgumentParser):
+    """ArgumentParser that uses the documented usage exit code."""
+
+    def error(self, message: str) -> NoReturn:
+        """Print usage and exit with status 1."""
+        self.print_usage(sys.stderr)
+        self.exit(1, f"{self.prog}: error: {message}\n")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the complete command parser using only argparse."""
-    parser = argparse.ArgumentParser(
-        prog="cml", description="C-Model command-line interface", add_help=False
-    )
+    parser = _Parser(prog="cml", description="C-Model command-line interface", add_help=False)
     parser.add_argument("-h", "--help", action="help", help="show help and exit")
     parser.add_argument(
         "--version",
@@ -37,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--think", action=argparse.BooleanOptionalAction, default=None)
     ask.add_argument("--stream", action=argparse.BooleanOptionalAction, default=None)
     ask.add_argument("--json-schema", metavar="FILE")
+    ask.add_argument("--quiet", action="store_true", default=argparse.SUPPRESS)
 
     chat = subparsers.add_parser("chat", help="interactive terminal chat")
     chat.add_argument("--model")
@@ -74,13 +84,28 @@ def build_parser() -> argparse.ArgumentParser:
     service_actions.add_parser("install")
     service_actions.add_parser("uninstall")
 
-    subparsers.add_parser("models", help="list installed models")
+    models = subparsers.add_parser("models", help="list installed models")
     pull = subparsers.add_parser("pull", help="download a model")
     pull.add_argument("model")
     model = subparsers.add_parser("model", help="model registry operations")
     model_actions = model.add_subparsers(dest="action")
     show = model_actions.add_parser("show")
     show.add_argument("name")
+    for action in ("list", "ps"):
+        model_actions.add_parser(action)
+    copy_model = model_actions.add_parser("copy")
+    copy_model.add_argument("source")
+    copy_model.add_argument("destination")
+    registry_actions = models.add_subparsers(dest="action")
+    registry_actions.add_parser("list")
+    registry_show = registry_actions.add_parser("show")
+    registry_show.add_argument("name")
+    registry_rm = registry_actions.add_parser("rm")
+    registry_rm.add_argument("name")
+    registry_actions.add_parser("ps")
+    registry_copy = registry_actions.add_parser("copy")
+    registry_copy.add_argument("source")
+    registry_copy.add_argument("destination")
     rm = subparsers.add_parser("rm", help="delete a model")
     rm.add_argument("model")
     subparsers.add_parser("ps", help="list loaded models")

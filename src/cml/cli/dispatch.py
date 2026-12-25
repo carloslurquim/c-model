@@ -9,7 +9,7 @@ from argparse import Namespace
 from types import ModuleType
 
 from ..app import RuntimeContext, build_context
-from ..errors import EXIT_USAGE, CmlError
+from ..errors import EXIT_INTERRUPTED, EXIT_USAGE, LLM_EXIT_CODES, CmlError
 from ..logging import configure_logging, log_event
 from ..paths import ensure_dirs
 
@@ -48,6 +48,11 @@ def _load(module_name: str) -> ModuleType | None:
         return None
 
 
+def _exit_code(exc: CmlError) -> int:
+    """Map a typed error code to the documented CLI exit code."""
+    return LLM_EXIT_CODES.get(exc.code, exc.exit_code)
+
+
 def dispatch(args: Namespace) -> int:
     """Dispatch to a command module with an explicit runtime context."""
     if not args.command:
@@ -69,8 +74,11 @@ def dispatch(args: Namespace) -> int:
         log_event(logger, "command", command=args.command)
         run = module.run
         return int(run(args, context))
+    except KeyboardInterrupt:
+        sys.stderr.write("\n")
+        return EXIT_INTERRUPTED
     except CmlError as exc:
         sys.stderr.write(f"cml: {exc}\n")
         if exc.note:
             sys.stderr.write(f"note: {exc.note}\n")
-        return exc.exit_code
+        return _exit_code(exc)
