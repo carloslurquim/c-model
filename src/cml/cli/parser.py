@@ -1,0 +1,144 @@
+"""Argparse-only CLI parser with no heavy imports."""
+
+from __future__ import annotations
+
+import argparse
+from collections.abc import Sequence
+
+from .. import __version__
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the complete command parser using only argparse."""
+    parser = argparse.ArgumentParser(
+        prog="cml", description="C-Model command-line interface", add_help=False
+    )
+    parser.add_argument("-h", "--help", action="help", help="show help and exit")
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"cml {__version__} (C-Model) \u2014 MIT \u2014 Carlos Lurqui",
+    )
+    parser.add_argument("--config", metavar="PATH", help="configuration file")
+    parser.add_argument("--json", action="store_true", help="emit stable JSON")
+    parser.add_argument("--no-color", action="store_true", help="disable color")
+    parser.add_argument("--plain", action="store_true", help="plain text output")
+    parser.add_argument("--quiet", action="store_true", help="reduce output")
+    parser.add_argument("--verbose", action="store_true", help="increase output")
+    parser.add_argument("--debug", action="store_true", help="debug output")
+
+    subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
+
+    ask = subparsers.add_parser("ask", help="ask a model one question")
+    ask.add_argument("prompt")
+    ask.add_argument("--model")
+    ask.add_argument("--system")
+    ask.add_argument("--max", type=int, dest="max_tokens")
+    ask.add_argument("--think", action=argparse.BooleanOptionalAction, default=None)
+    ask.add_argument("--stream", action=argparse.BooleanOptionalAction, default=None)
+    ask.add_argument("--json-schema", metavar="FILE")
+
+    chat = subparsers.add_parser("chat", help="interactive terminal chat")
+    chat.add_argument("--model")
+
+    run = subparsers.add_parser("run", help="run a CM script in a sandbox")
+    run.add_argument("path")
+    run.add_argument("--arg", action="append", default=[], metavar="K=V")
+    run.add_argument("--strict-sandbox", action="store_true")
+    run.add_argument("--timeout", type=float)
+    run.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    subparsers.add_parser("repl", help="CM read-eval-print loop")
+
+    tasks = subparsers.add_parser("tasks", help="task and run management")
+    task_actions = tasks.add_subparsers(dest="action")
+    task_actions.add_parser("list")
+    for action in ("show", "logs", "cancel", "retry"):
+        child = task_actions.add_parser(action)
+        child.add_argument("id")
+
+    schedule = subparsers.add_parser("schedule", help="schedule management")
+    schedule_actions = schedule.add_subparsers(dest="action")
+    schedule_actions.add_parser("list")
+    add = schedule_actions.add_parser("add")
+    add.add_argument("path")
+    for action in ("remove", "enable", "disable"):
+        child = schedule_actions.add_parser(action)
+        child.add_argument("name")
+
+    daemon = subparsers.add_parser("daemon", help="run scheduler and supervisor")
+    daemon.add_argument("--detach", action="store_true")
+
+    service = subparsers.add_parser("service", help="manage the user service unit")
+    service_actions = service.add_subparsers(dest="action")
+    service_actions.add_parser("install")
+    service_actions.add_parser("uninstall")
+
+    subparsers.add_parser("models", help="list installed models")
+    pull = subparsers.add_parser("pull", help="download a model")
+    pull.add_argument("model")
+    model = subparsers.add_parser("model", help="model registry operations")
+    model_actions = model.add_subparsers(dest="action")
+    show = model_actions.add_parser("show")
+    show.add_argument("name")
+    rm = subparsers.add_parser("rm", help="delete a model")
+    rm.add_argument("model")
+    subparsers.add_parser("ps", help="list loaded models")
+
+    browser = subparsers.add_parser("browser", help="browser detection and CDP tools")
+    browser_actions = browser.add_subparsers(dest="action")
+    browser_actions.add_parser("install")
+    browser_actions.add_parser("status")
+    open_browser = browser_actions.add_parser("open")
+    open_browser.add_argument("url")
+    screenshot = browser_actions.add_parser("screenshot")
+    screenshot.add_argument("url")
+    screenshot.add_argument("path")
+
+    sandbox = subparsers.add_parser("sandbox", help="run a command under policy")
+    sandbox.add_argument("--read", action="append", default=[], metavar="DIR")
+    sandbox.add_argument("--write", action="append", default=[], metavar="DIR")
+    sandbox.add_argument("--net", action="store_true")
+    sandbox.add_argument("--exec", action="store_true")
+    sandbox.add_argument("argv", nargs=argparse.REMAINDER)
+
+    experiments = subparsers.add_parser("experiments", help="feature flags")
+    experiment_actions = experiments.add_subparsers(dest="action")
+    experiment_actions.add_parser("list")
+    for action in ("enable", "disable"):
+        child = experiment_actions.add_parser(action)
+        child.add_argument("name")
+
+    serve = subparsers.add_parser("serve", help="run the loopback API")
+    serve.add_argument("--port", type=int)
+    serve.add_argument("--socket", metavar="PATH")
+
+    doctor = subparsers.add_parser("doctor", help="show environment diagnostics")
+    doctor.add_argument("--perf", action="store_true")
+    doctor.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+
+    bench = subparsers.add_parser("bench", help="measure model latency")
+    bench.add_argument("--model")
+    bench.add_argument("--prompt")
+    bench.add_argument("--n", type=int, dest="count")
+
+    install = subparsers.add_parser("install", help="install the bundled cml binary")
+    install.add_argument("--dry-run", action="store_true")
+
+    config = subparsers.add_parser("config", help="show or edit configuration")
+    config_actions = config.add_subparsers(dest="action")
+    config_actions.add_parser("path")
+    config_actions.add_parser("show")
+    config_actions.add_parser("edit")
+
+    subparsers.add_parser("status", help="show system metrics")
+    subparsers.add_parser("temp", help="show CPU temperature")
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Parse arguments and dispatch the selected command."""
+    args = build_parser().parse_args(argv)
+    from .dispatch import dispatch
+
+    return dispatch(args)

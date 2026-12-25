@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "c-model"
+version = "0.1.0"
+description = "C-Model: a self-contained Linux CLI and TUI runtime"
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+license = { text = "MIT" }
+authors = [{ name = "Carlos Lurqui", url = "https://github.com/carloslurquim" }]
+dependencies = [
+    "ollama>=0.6,<1",
+    "psutil>=7,<8",
+    "rich>=14,<15",
+    "textual>=1,<4",
+    "websockets>=15,<16",
+]
+
+[project.optional-dependencies]
+playwright = ["playwright>=1.50"]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.100",
+    "mypy>=1.14",
+    "pyinstaller>=6.11",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "pytest-cov>=6.0",
+    "ruff>=0.9",
+]
+
+[project.scripts]
+cml = "cml.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+strict = true
+python_version = "3.14"
+files = ["src"]
+show_error_codes = true
