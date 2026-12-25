@@ -15,6 +15,13 @@ EXIT_LIMIT = 5
 EXIT_PERMISSION = 6
 EXIT_INTERRUPTED = 130
 
+LLM_EXIT_CODES: dict[ErrorCode, int] = {
+    "CML-LLM-001": EXIT_ENVIRONMENT,
+    "CML-LLM-002": EXIT_NOT_FOUND,
+    "CML-LLM-003": EXIT_RUNTIME,
+    "CML-LLM-004": EXIT_RUNTIME,
+}
+
 
 @dataclass(frozen=True, slots=True)
 class SourceLocation:
@@ -65,3 +72,10 @@ class ConfigError(CmlError):
         super().__init__(code, message, exit_code=EXIT_USAGE, note=note)
         self.key = key
         self.accepted = accepted
+
+
+class LlmError(CmlError):
+    """An LLM client, model, or structured-output error."""
+
+    def __init__(self, code: ErrorCode, message: str) -> None:
+        super().__init__(code, message, exit_code=LLM_EXIT_CODES[code])
