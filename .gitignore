@@ -1,5 +1,7 @@
 .venv/
 dist/
+qa/
+scripts/cml.spec
 __pycache__/
 *.py[cod]
 .pytest_cache/
