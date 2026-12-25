@@ -92,6 +92,25 @@ def test_help_has_no_heavy_imports() -> None:
     assert result.stdout.strip() == "[]"
 
 
+def test_version_has_no_ollama_or_rich() -> None:
+    code = (
+        "import sys\n"
+        "from cml.__main__ import main\n"
+        "main(['--version'])\n"
+        "print([name for name in ('ollama', 'rich', 'httpx') if name in sys.modules])"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        env={"PATH": "", "PYTHONPATH": str(ROOT / "src")},
+    )
+    assert result.returncode == 0
+    assert result.stdout.strip().endswith("[]")
+
+
 def test_usage_without_tty() -> None:
     result = run_cml()
     assert result.returncode == 0
