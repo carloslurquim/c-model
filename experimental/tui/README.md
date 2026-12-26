@@ -8,10 +8,15 @@ the default surface.
 
 Restore:
 
-1. Move `experimental/tui/` back to `src/cml/tui/`.
+1. Move `experimental/tui/` back to `src/cmodel/tui/`.
 2. Re-add `textual` to `[project].dependencies` in `pyproject.toml`.
 3. Re-add the Textual collection step in `cml.spec`.
 
 Tests under `experimental/tui/tests/` are not collected by pytest because
 `testpaths` is `["tests"]`. Run them against the current Python after
-restoring the TUI.
+restoring the TUI:
+
+```sh
+PYTHONPATH=. uv run --with textual --with pytest-asyncio \
+  pytest -q experimental/tui/tests
+```

@@ -1,6 +1,7 @@
 # Scheduler
 
-The scheduler stores tasks, runs, and events in SQLite with WAL mode.
+The scheduler stores task registrations, runs, and events in SQLite with WAL
+mode. Registered units are Python files; legacy `.cm` units are unsupported.
 
 `schedule add FILE.py --every 1m` or `schedule add FILE.py --cron "0 8 * * *"`
 registers a Python script unit.
@@ -20,7 +21,10 @@ group with SIGTERM, then SIGKILL after a short wait. A `running` row whose
 worker is gone becomes `interrupted` at the next daemon start.
 
 An active run is claimed in one SQLite transaction. A second claim records a
-skipped run. `jobs.spawn` remains sequential and experimental; set
-`[experiments] jobs = true` before using it.
+skipped run. Registration stores a SHA-256 hash and the declared capabilities;
+a changed file fails with CM-E705 at execution time. See
+[Security](security.md#scheduled-execution) for policy enforcement details.
 
-Retention prunes events older than 30 days and caps each run at 2,000 events.
+`jobs.spawn` remains sequential and experimental; set `[experiments] jobs = true`
+before using it. Retention prunes events older than 30 days and caps each run
+at 2,000 events.

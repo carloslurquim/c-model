@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import socket
 from pathlib import Path
 from typing import Any
 
@@ -96,7 +97,13 @@ class ApiServer:
 
     async def serve(self) -> None:
         """Bind loopback and serve until cancelled."""
-        server = await asyncio.start_server(self.handle, self.host, self.port)
+        if self.host.startswith("/"):
+            listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            listener.bind(self.host)
+            listener.listen(100)
+            server = await asyncio.start_server(self.handle, sock=listener)
+        else:
+            server = await asyncio.start_server(self.handle, self.host, self.port)
         async with server:
             await server.serve_forever()
 

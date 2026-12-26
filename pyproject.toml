@@ -19,7 +19,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "markdown-it-py>=4,<5",
     "hypothesis>=6.100",
     "mypy>=1.14",
     "pyinstaller>=6.11",

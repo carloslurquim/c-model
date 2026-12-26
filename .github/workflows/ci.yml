@@ -46,4 +46,3 @@ jobs:
         with:
           name: metrics-svg-${{ github.sha }}
           path: dist/metrics-*.svg
-      - run: uv run python scripts/build_site.py

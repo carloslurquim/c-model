@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
+import socket
 from pathlib import Path
 
 from cmodel.api.server import ApiServer
@@ -72,6 +74,32 @@ def test_api_accepts_bearer_header_over_http(tmp_path: Path) -> None:
         assert b"HTTP/1.1 501" in writes[0]
 
     asyncio.run(scenario())
+
+
+def test_api_serves_unix_socket_path(tmp_path: Path) -> None:
+    server = ApiServer(tmp_path / "token", host=str(tmp_path / "api.sock"), port=0)
+
+    async def scenario() -> None:
+        task = asyncio.create_task(server.serve())
+        await asyncio.sleep(0.1)
+        try:
+            reader, writer = await asyncio.open_unix_connection(server.host)
+            writer.write(
+                f"GET /v1/health HTTP/1.1\r\nHost: localhost\r\n"
+                f"Authorization: Bearer {server.token}\r\n\r\n".encode()
+            )
+            await writer.drain()
+            response = await asyncio.wait_for(reader.read(4096), timeout=3)
+            writer.close()
+            await writer.wait_closed()
+            assert b"HTTP/1.1 200" in response
+        finally:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+
+    asyncio.run(scenario())
+    assert socket.socket(socket.AF_UNIX).connect_ex(server.host) != 0
 
 
 def test_screenshot_writes_png_bytes(tmp_path: Path) -> None:

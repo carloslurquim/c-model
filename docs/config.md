@@ -1,8 +1,9 @@
 # Configuration
 
-C-Model reads defaults, then a TOML file, then `CMODEL_*`/`CML_*` environment variables,
-then CLI flags. The config path is printed by `cml config path`. Defaults are
-printed by `cml config show`. Read-only config commands do not create files.
+C-Model reads defaults, then a TOML file, then `CML_*` environment variables,
+then `CMODEL_*` environment variables, and finally CLI flags. `cml config path`
+prints the active file and `cml config show` prints the defaults. Read-only
+config commands do not create files.
 
 Minimal example:
 
@@ -59,11 +60,16 @@ jobs = false
 api = false
 ```
 
-Environment variables use uppercase section keys, such as `CMODEL_OLLAMA_HOST`
-and `CMODEL_CORE_NUM_PREDICT`. `CMODEL_*` takes precedence over `CML_*`, then TOML.
-Invalid keys and values are
-reported as `CML-CFG-*` errors with a suggestion when a close key exists.
+Use uppercase section and key names for environment variables, such as
+`CMODEL_OLLAMA_HOST` and `CMODEL_CORE_NUM_PREDICT`. For the same setting,
+`CMODEL_*` takes precedence over `CML_*`, which takes precedence over TOML.
+Invalid keys and values are reported as `CML-CFG-*` errors with a suggestion
+when a close key exists.
 
-Strict sandbox mode uses one precedence order: `run --strict-sandbox`, then
-`CML_SANDBOX_STRICT`, then `[sandbox] strict`, then `false`. The `browser`,
-`jobs`, and `api` experiment flags are off by default.
+The explicit `cml sandbox` command resolves strictness in this order: CLI flag,
+environment, TOML, then default. Python scripts run by `cml run` and the
+scheduler always require active Landlock enforcement.
+
+The `agent_loop`, `python_plugins`, `remote_tools`, `browser`, `jobs`, and `api`
+experiment flags are off by default. Edit the file printed by `cml config path`
+to change persistent settings; the CLI provides read-only `config` actions.

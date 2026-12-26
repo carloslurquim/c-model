@@ -1,6 +1,12 @@
 # Getting started
 
-Install from the release zip:
+This guide installs C-Model and covers the first commands. The
+[documentation index](README.md) lists the full set of guides.
+
+## Install
+
+Download the Linux CLI from
+[GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
 
 ```sh
 unzip cml-linux-x86_64-0.3.0.zip
@@ -8,16 +14,35 @@ cd cml
 ./cml --version
 ```
 
-Run from a source checkout with Python 3.14 and [uv](https://docs.astral.sh/uv/):
+For source work, install Python 3.14 and [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv sync
 uv run cml --version
 ```
 
-Run the minimal commands without Ollama or a terminal UI:
+C-Model is not published to PyPI. Install the library from a checkout with
+`uv pip install .`.
+
+## Initial setup
+
+Ollama is needed for model commands. Install it separately, then pull the
+default model:
 
 ```sh
+cml pull qwen3:1.7b
+cml doctor
+```
+
+`cml doctor` reports Ollama reachability and sandbox status. Inspect
+configuration with `cml config path` and `cml config show`.
+
+## First commands
+
+These commands do not require Ollama:
+
+```sh
+cml --version
 cml --help
 cml status
 cml doctor
@@ -25,15 +50,15 @@ cml config path
 cml config show
 ```
 
-Then ask a model, run a script, or print the CLI welcome screen:
+Ask a question, run a Python script, or schedule it:
 
 ```sh
 cml ask "Explain Landlock in one paragraph"
 cml run examples/system_report.py
-cml                                  # print welcome, status, and commands
+cml schedule add examples/system_report.py --every 1m
 ```
 
-Use the library in a Python application:
+Use the library in a trusted Python application:
 
 ```python
 from cmodel import cap, fs
@@ -43,4 +68,5 @@ def read_report() -> str:
     return fs.read_text("out/report.txt")
 ```
 
-See [Python scripting](python-scripting.md) for runner capability rules.
+Next: [CLI](cli.md), [Configuration](config.md), and
+[Python scripting](python-scripting.md).

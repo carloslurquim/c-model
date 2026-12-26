@@ -119,7 +119,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "hypothesis" },
-    { name = "markdown-it-py" },
     { name = "mypy" },
     { name = "pyinstaller" },
     { name = "pytest" },
@@ -139,7 +138,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "hypothesis", specifier = ">=6.100" },
-    { name = "markdown-it-py", specifier = ">=4,<5" },
     { name = "mypy", specifier = ">=1.14" },
     { name = "pyinstaller", specifier = ">=6.11" },
     { name = "pytest", specifier = ">=8.3" },

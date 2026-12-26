@@ -99,4 +99,4 @@ CM-E401 filesystem, CM-E402 network, CM-E403 LLM, CM-E404 exec, CM-E405
 environment, CM-E406 notify, and CM-E407 store denote capability denial.
 CM-E706 means missing `@cap`; CM-E707 denies an import; CM-E708 identifies
 legacy CM or an unsupported suffix. See [Security](security.md) for exits and
-sandbox states.
+sandbox states and [Configuration](config.md) for model defaults and overrides.

@@ -1,6 +1,13 @@
 # Security model
 
-C-Model checks capabilities at call time. Python runner scripts execute in
+## Trust model
+
+C-Model checks capabilities at call time in library mode and enforces kernel
+restrictions in runner mode. Library mode (`import cmodel`) is intended for
+trusted applications and is unsandboxed. Runner mode executes untrusted or
+unreviewed Python files in a spawned child; it must not be treated as equivalent.
+
+Python runner scripts execute in
 spawned children with a minimal environment, rlimits, and audit records.
 Before execution, a static AST manifest collects literal `@cap` declarations;
 Landlock receives their union. Nested scopes intersect with the parent and
@@ -8,10 +15,13 @@ cannot broaden it. Dynamic decorator values are rejected.
 
 Runner mode requires active Landlock filesystem enforcement. Unavailable,
 degraded, or disabled enforcement fails closed with CM-E702, even when strict
-mode is off. This is necessary because Python stdlib and internal modules are
-not a security boundary: direct `open`, `pathlib`, `os`, `ctypes`, sockets, or
-subprocess calls cannot be contained by wrapper checks alone. Trusted library
-mode (`import cmodel` in an application) is intentionally unsandboxed.
+mode is off. Python stdlib and `cmodel` internal modules are not a security
+boundary: direct `open`, `pathlib`, `os`, `ctypes`, sockets, or subprocess calls
+cannot be contained by wrapper checks alone. Under active Landlock the kernel
+denies filesystem access outside the declared roots even when a script calls
+`open`, `libc.open`, `libc.openat`, or the raw `openat` syscall directly.
+
+## Enforcement states
 
 Network hostname allowlists are interpreter-level only and are rejected in
 runner mode because Landlock cannot enforce hostnames or DNS resolution.
@@ -42,14 +52,27 @@ transaction, so two schedulers cannot both execute the same task.
 | Strict mode with degradation | CM-E702 | Fail closed before script work |
 | Strict mode with disabled config | CM-E701 | Fail closed before script work |
 
+## Seccomp
+
 Seccomp is optional. When libseccomp is missing, the audit event records
 `seccomp: unavailable` and does not claim enforcement. When active, the filter
 is installed before the script runs.
+
+## Capability errors
 
 Capability denial is `CM-E401` through `CM-E407`. It is never masked by
 a sandbox status. Audit events record script hash, capability decisions,
 timestamps, enforcement status, and error codes. Secret values are not logged
 by default.
+
+## Scheduled execution
+
+Scheduled Python units use the same manifest, capability policy, and active
+Landlock requirement as `cml run`. Registration stores the script hash and
+declared policy; execution verifies the hash and restores the stored policy.
+A modified file fails with CM-E705 before execution.
+
+## Error taxonomy
 
 `CML-E010` reports a feature gated behind an experiment flag. It exits 3.
 `CM-E702` reports sandbox policy rejection or unavailable required enforcement.
@@ -75,3 +98,5 @@ by default.
 | CM-E706 | Runner call missing `@cap` | 4 |
 | CM-E707 | Non-stdlib/non-cmodel import denied | 3 |
 | CM-E708 | Legacy CM or unsupported script suffix | 1 |
+
+Experimental API authentication errors are documented in [API](api.md).

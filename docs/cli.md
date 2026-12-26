@@ -1,35 +1,20 @@
 # CLI
 
-`cml` dispatches commands through `cmodel.cli.parser` and `cmodel.cli.dispatch`.
+`cml` is the command-line surface of C-Model. `cml --help` lists the user-facing
+commands; `cml COMMAND --help` shows command arguments.
 
-## Commands
+## Global options
 
-| Command | Purpose |
+| Option | Purpose |
 | --- | --- |
-| `ask` | Ask a model one question |
-| `chat` | Interactive terminal chat |
-| `run` | Run a Python script in a sandbox |
-| `tasks` | Task and run management |
-| `schedule` | Schedule management |
-| `daemon` | Run scheduler and supervisor |
-| `models` | List installed models |
-| `pull` | Download a model |
-| `model` | Model registry operations |
-| `rm` | Delete a model |
-| `ps` | List loaded models |
-| `browser` | Experimental browser detection |
-| `sandbox` | Run a command under policy |
-| `experiments` | Manage feature flags |
-| `serve` | Experimental loopback API |
-| `doctor` | Show environment diagnostics |
-| `config` | Show or edit configuration |
-| `status` | Show system metrics |
-| `temp` | Show CPU temperature |
+| `-h`, `--help` | Print help and exit |
+| `--version` | Print version and exit |
+| `--config PATH` | Use a specific TOML configuration file |
+| `--json` | Request stable machine-readable output |
+| `--no-color`, `--plain` | Disable terminal styling |
+| `--quiet`, `--verbose`, `--debug` | Adjust output and diagnostics |
 
-Global options are `-h/--help`, `--version`, `--config PATH`, `--json`,
-`--no-color`, `--plain`, `--quiet`, `--verbose`, and `--debug`.
-
-## Minimal commands
+## Commands without Ollama
 
 ```sh
 cml --version
@@ -40,30 +25,42 @@ cml config path
 cml config show
 ```
 
+`status` prints CPU, RAM, and disk percentages. `doctor` reports Ollama
+reachability, sandbox capabilities, and diagnostic details. `config path`
+prints the active configuration file, and `config show` prints the defaults.
+
 ## Model commands
 
 `ask`, `chat`, `models`, `model`, `rm`, `ps`, and `pull` use the Ollama client.
 `ask` streams by default; `--no-stream` prints one answer and metrics. `pull`
-prints a summary line when it completes.
+prints a summary line when it finishes.
 
-## Script commands
+```sh
+cml ask "Explain Landlock briefly" --no-stream
+cml pull qwen3:1.7b
+cml models
+```
 
-`run` executes a `.py` file top-to-bottom in a spawned child. CM and its repl
-were archived in the development workspace; legacy paths fail with CM-E708.
-`sandbox` runs an arbitrary command under policy. `experiments` manages flags.
+## Script and task commands
 
-## Task commands
+`run` executes a `.py` file top-to-bottom in a spawned sandbox child. A `.cm`
+path or the `repl` compatibility command fails with `CM-E708` and points to the
+archived legacy runtime. `sandbox` runs an arbitrary command under a capability
+policy. `experiments` manages feature flags.
 
-`schedule`, `tasks`, and `daemon` manage stored schedules and runs.
-The experimental `service` command manages the user service unit when
-`[experiments] jobs = true`.
+```sh
+cml run examples/system_report.py
+cml sandbox -- ls
+```
 
-## System commands
+`schedule`, `tasks`, and `daemon` manage stored schedules and runs. The
+experimental `service` command manages the user service unit when
+`[experiments] jobs = true`. See [Scheduler](scheduler.md).
 
-`status` prints CPU, RAM, and disk percentages. `doctor` prints host and
-model diagnostics. `temp` prints CPU temperature.
+## Experimental commands
 
-`browser` and `serve` are experimental and off by default. Each exits with
-code 3 and prints the flag to set when invoked without the flag.
+`browser` and `serve` are off by default. Without their experiment flags they
+exit with code 3 and `CML-E010`. Browser and API surfaces are intentionally
+limited; see [API](api.md) before using `serve`.
 
-Run `cml COMMAND --help` for exact arguments.
+`temp` prints CPU temperature. Run `cml COMMAND --help` for exact arguments.

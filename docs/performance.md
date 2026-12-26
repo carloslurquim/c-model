@@ -1,5 +1,10 @@
 # Performance
 
+Performance claims use measured local gates and synthetic estimates. No public
+artifact includes host-specific details.
+
+## Budgets
+
 Budgets are unchanged: source `--version` 30 ms, `--help` 60 ms, ask pre-HTTP
 350 ms, first token 500 ms, spawn 80 ms, parse+check 5 ms, bundle version
 30 ms, bundle status 120 ms, bundle directory 50 MB, and bundle zip 20 MB.
@@ -22,7 +27,7 @@ uv run python scripts/render_metrics_svg.py
 
 This measures the six minimal source/bundle commands with `time.perf_counter`
 and writes privacy-safe JSON plus `dist/metrics-<version>-<sha>.svg` and
-`dist/metrics-latest.svg`. The stable documentation chart is
+`dist/metrics-latest.svg`. The stable chart in this repository is
 `docs/perf/charts/build-metrics.svg`. CI uploads the blue SVG as `metrics-svg`;
 releases attach it as `cml-metrics-<version>.svg`. No Ollama or network is required.
 

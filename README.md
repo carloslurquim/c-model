@@ -4,24 +4,23 @@
 
 # C-Model
 
-Linux CLI and `cmodel` library for local AI, Python sandboxing, and scheduled automation.
+Linux CLI and `cmodel` library for local AI, sandboxed Python, and scheduled automation.
 
 [![CI](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml/badge.svg)](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/carloslurquim/c-model?color=2563EB)](https://github.com/carloslurquim/c-model/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-2563EB)](LICENSE)
-[![Documentation](https://img.shields.io/badge/docs-site-2563EB)](https://carloslurquim.github.io/c-model/)
-
-[Installation](#installation) · [Quickstart](#quickstart) · [Documentation](#documentation) · [Performance](#performance)
 
 </div>
 
-## Overview
+C-Model provides two ways to work with local Ollama models: the `cml` command-line
+interface and the importable `cmodel` Python library. It adds a sandbox runner for
+Python scripts, SQLite-backed scheduling, configuration, diagnostics, and a small
+set of experimental integrations that are off by default.
 
-C-Model provides the `cml` command-line interface for local Ollama models,
-sandboxed Python scripts, and SQLite-backed scheduled tasks. Browser, API, jobs,
-and TUI integrations are experimental and are not part of the default workflow.
+The repository contains the project documentation. Start with the
+[documentation index](docs/README.md).
 
-## Installation
+## Install
 
 Download the Linux CLI from [GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
 
@@ -31,11 +30,17 @@ cd cml
 ./cml --version
 ```
 
-The package is not published to PyPI. For development from a source checkout,
-install Python 3.14 and [uv](https://docs.astral.sh/uv/), then run `uv sync`.
-Install the importable library from this checkout with `uv pip install .`.
+C-Model is not published to PyPI. For source work, install Python 3.14 and
+[uv](https://docs.astral.sh/uv/):
 
-## Quickstart
+```sh
+uv sync
+uv run cml --version
+```
+
+To install the library from this checkout, run `uv pip install .`.
+
+## First commands
 
 These commands do not require Ollama:
 
@@ -48,55 +53,71 @@ cml config path
 cml config show
 ```
 
-Run a sandboxed script or query the default local model:
+With Ollama running, ask a model:
 
 ```sh
-cml run examples/system_report.py
 cml ask "Explain Landlock briefly"
 ```
 
-## Performance
+## Use Python
 
-<p align="center">
-  <img src="docs/perf/charts/build-metrics.svg" alt="Build metrics" width="100%">
-</p>
+Library mode is intended for trusted applications:
 
-Build metrics use a synthetic Linux reference profile and exclude host details.
-See [performance budgets and estimates](docs/performance.md) or the
-[historical raw data](docs/perf/data.json).
+```python
+from cmodel import cap, fs, llm
 
-## Documentation
+@cap(fs_read=["notes"], llm=True)
+def summarize(path: str) -> str:
+    return llm.ask(f"Summarize: {fs.read_text(path)}")
+```
 
-| Guide | Contents |
-| --- | --- |
-| [Getting started](docs/getting-started.md) | Installation and first commands |
-| [CLI](docs/cli.md) | Commands and global options |
-| [Configuration](docs/config.md) | Defaults, TOML, and environment variables |
-| [Python scripting](docs/python-scripting.md) | Library API, runner, and capabilities |
-| [Security](docs/security.md) | Sandbox enforcement and error taxonomy |
-| [Scheduler](docs/scheduler.md) | Scheduled tasks and run storage |
-| [Troubleshooting](docs/troubleshooting.md) | Common setup and runtime issues |
-| [Development](docs/development.md) | Tests, builds, metrics, and documentation |
+Runner mode executes a script with explicit capabilities:
 
-## Security
+```python
+from cmodel import cap, fs
 
-- Capabilities deny filesystem, network, LLM, exec, environment, and browser access by default.
-- Scripts run in spawned children with resource limits and audit records.
-- Python runner execution fails closed when active Landlock enforcement is unavailable; trusted library mode is unsandboxed.
+@cap(fs_write=["out"])
+def main() -> None:
+    fs.write_text("out/report.txt", "ok")
 
-See the [security model](docs/security.md) for enforcement states and error codes.
+if __name__ == "__main__":
+    main()
+```
+
+```sh
+cml run examples/system_report.py
+```
+
+See [Python scripting](docs/python-scripting.md) and the
+[security model](docs/security.md) for capability and enforcement rules.
+
+## Schedule and extend
+
+- Schedule a Python script with `cml schedule add FILE.py --every 1m`.
+- Inspect stored runs with `cml tasks list` and `cml tasks show RUN_ID`.
+- Enable experimental integrations only through `[experiments]` in the config file.
+- The loopback API is experimental and has placeholder endpoints; see [API](docs/api.md).
+
+## Configuration
+
+`cml config path` prints the active TOML path. `cml config show` prints the defaults.
+`CMODEL_*` variables override `CML_*` variables, which override TOML values. See
+[Configuration](docs/config.md).
 
 ## Development
 
 ```sh
-uv sync
+uv sync --locked --all-groups
 uv run pytest -q
 uv run ruff check .
 uv run mypy --strict
+uv audit --locked
+actionlint .github/workflows/*.yml
 ./scripts/build.sh
 ```
 
-See [development documentation](docs/development.md) for bundle, site, and metrics commands.
+See [Development](docs/development.md) for the test layout, build process,
+performance gates, and contribution guidelines.
 
 ## License
 
