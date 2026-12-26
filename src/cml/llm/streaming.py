@@ -29,12 +29,12 @@ async def coalesce(
     first_sent = False
     deadline: float | None = None
     iterator = stream.__aiter__()
-    next_chunk: asyncio.Task[StreamChunk] | None = None
+    next_chunk: asyncio.Future[StreamChunk] | None = None
     while True:
         timeout = None if deadline is None else max(0.0, deadline - loop.time())
         try:
             if next_chunk is None:
-                next_chunk = asyncio.create_task(iterator.__anext__())
+                next_chunk = asyncio.ensure_future(iterator.__anext__())
             done, _ = await asyncio.wait({next_chunk}, timeout=timeout)
             if not done:
                 raise TimeoutError
@@ -51,6 +51,11 @@ async def coalesce(
                 meta = {}
             deadline = None
             continue
+        except GeneratorExit:
+            if next_chunk is not None:
+                next_chunk.cancel()
+                await asyncio.gather(next_chunk, return_exceptions=True)
+            raise
         except BaseException:
             if next_chunk is not None:
                 next_chunk.cancel()

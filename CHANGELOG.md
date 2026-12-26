@@ -10,6 +10,20 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 - Plan a Python plugin runtime behind the python_plugins experiment flag.
 - Plan remote tools behind the remote_tools experiment flag.
 
+## [0.2.2] - 2026-12-26
+
+### Fixed
+
+- Streaming returned only the first chunk when tokens arrived slowly; metrics were `n/a`.
+- `model list` and `ps` showed raw byte counts; sizes are now human-readable and absent VRAM is `n/a`.
+- `experiments` table columns were misaligned.
+- `CML-LLM-*` error codes were undocumented.
+
+### Changed
+
+- README installation reflects that PyPI publication is pending and uses the release zip.
+- `service` is hidden from help and gated behind `[experiments] jobs`; `bench` remains removed.
+
 ## [0.2.1] - 2026-12-26
 
 ### Fixed

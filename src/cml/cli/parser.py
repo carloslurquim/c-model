@@ -38,9 +38,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
 
-    ask = subparsers.add_parser(
-        "ask", help='ask a model one question; example: cml ask "hello"'
-    )
+    ask = subparsers.add_parser("ask", help='ask a model one question; example: cml ask "hello"')
     ask.add_argument("prompt")
     ask.add_argument("--model")
     ask.add_argument("--system")
@@ -88,9 +86,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     daemon.add_argument("--detach", action="store_true")
 
-    service = subparsers.add_parser(
-        "service"
-    )
+    service = subparsers.add_parser("service")
     service_actions = service.add_subparsers(dest="action")
     service_actions.add_parser("install")
     service_actions.add_parser("uninstall")
@@ -153,9 +149,7 @@ def build_parser() -> argparse.ArgumentParser:
         child = experiment_actions.add_parser(action)
         child.add_argument("name")
 
-    serve = subparsers.add_parser(
-        "serve", help="(experimental) loopback API; example: cml serve"
-    )
+    serve = subparsers.add_parser("serve", help="(experimental) loopback API; example: cml serve")
     serve.add_argument("--port", type=int)
     serve.add_argument("--socket", metavar="PATH")
 

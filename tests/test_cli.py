@@ -324,9 +324,7 @@ def test_experiments_toggle_and_default(env: dict[str, str], config_path: Path) 
     assert "agent_loop = true" in config_path.read_text(encoding="utf-8")
 
 
-def test_humanize_bytes_and_experiments_alignment(
-    env: dict[str, str], config_path: Path
-) -> None:
+def test_humanize_bytes_and_experiments_alignment(env: dict[str, str], config_path: Path) -> None:
     assert style.humanize_bytes(1_359_293_444) == "1.4 GB"
     assert style.humanize_bytes(397_821_319) == "397.8 MB"
     assert style.humanize_bytes(1_000_000_000_000) == "1.0 TB"

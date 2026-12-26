@@ -56,14 +56,9 @@ async def _reply(
     stream: AsyncIterator[StreamChunk] = client.chat_stream(
         messages, model=model, system=system, options=options, think=False
     )
-    try:
-        async for chunk in coalesce(_observed(stream, metrics)):
-            parts.append(chunk.text)
-            style.console().print(chunk.text, end="")
-    finally:
-        aclose = getattr(stream, "aclose", None)
-        if aclose is not None:
-            await aclose()
+    async for chunk in coalesce(_observed(stream, metrics)):
+        parts.append(chunk.text)
+        style.console().print(chunk.text, end="")
     style.console().print()
     return "".join(parts), metrics
 
