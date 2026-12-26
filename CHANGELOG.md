@@ -8,6 +8,7 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Distributed on PyPI as `cmodel-kit`; the import remains `cmodel` and the CLI remains `cml`.
 - Canonical ASCII banner is vendored into the package and printed by `cml version` and the interactive welcome screen.
 - `cml version --check-github` checks the latest release behind an explicit flag with a short timeout and cached result.
 

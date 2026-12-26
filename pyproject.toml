@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "cmodel"
+name = "cmodel-kit"
 version = "0.3.0"
 description = "C-Model: a self-contained Linux CLI runtime"
 readme = "README.md"
@@ -16,6 +16,9 @@ dependencies = [
     "rich>=14,<15",
     "websockets>=15,<16",
 ]
+
+[project.urls]
+PyPI = "https://pypi.org/project/cmodel-kit/"
 
 [dependency-groups]
 dev = [

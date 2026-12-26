@@ -7,6 +7,7 @@
 Linux CLI and `cmodel` library for local AI, sandboxed Python, and scheduled automation.
 
 [![CI](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml/badge.svg)](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/cmodel-kit?color=2563EB)](https://pypi.org/project/cmodel-kit/)
 [![Release](https://img.shields.io/github/v/release/carloslurquim/c-model?color=2563EB)](https://github.com/carloslurquim/c-model/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-2563EB)](LICENSE)
 
@@ -27,15 +28,21 @@ cd cml
 ./cml --version
 ```
 
-C-Model is not published to PyPI. For source work, install Python 3.14 and
-[uv](https://docs.astral.sh/uv/):
+Install the library and `cml` CLI from PyPI:
+
+```sh
+pip install cmodel-kit
+```
+
+The import remains `cmodel` and the command remains `cml`. For source work,
+install Python 3.14 and [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv sync
 uv run cml --version
 ```
 
-To install the library from this checkout, run `uv pip install .`.
+To install from this checkout, run `uv pip install .`.
 
 ## Quick start
 
@@ -135,8 +142,7 @@ performance gates, and contribution guidelines.
 
 Released under the [MIT License](LICENSE) by [Carlos Lurqui](https://github.com/carloslurquim).
 
----
 
-<div align="center">
-  <img src="https://github.com/user-attachments/assets/0945efd1-4df0-4257-a7b5-5fabc3468894">
-</div>
+<!-- <div align="center">
+  <img src="https://github.com/user-attachments/assets/cc62abce-47e4-4137-9519-32c87159cf61">
+</div> -->

@@ -42,7 +42,7 @@ def test_extracted_bundle_reports_version() -> None:
 
 
 def test_bundle_wheel_includes_typing_marker() -> None:
-    wheels = list((ROOT / "dist").glob("cmodel-*.whl"))
+    wheels = list((ROOT / "dist").glob("cmodel_kit-*.whl"))
     assert wheels, "run uv build before bundle tests"
     with zipfile.ZipFile(wheels[0]) as wheel:
         names = wheel.namelist()

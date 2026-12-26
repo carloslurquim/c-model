@@ -21,8 +21,9 @@ uv sync
 uv run cml --version
 ```
 
-C-Model is not published to PyPI. Install the library from a checkout with
-`uv pip install .`.
+Install the library and `cml` CLI from PyPI with `pip install cmodel-kit`.
+The import remains `cmodel` and the command remains `cml`. To install from a
+checkout, run `uv pip install .`.
 
 ## Initial setup
 

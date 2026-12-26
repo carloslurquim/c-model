@@ -52,7 +52,7 @@ def release_version() -> str:
     from importlib.metadata import version as metadata_version
 
     try:
-        return metadata_version("cmodel")
+        return metadata_version("cmodel-kit")
     except PackageNotFoundError:
         return _source_version() or "0.0.0"
 
