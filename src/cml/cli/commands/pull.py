@@ -5,13 +5,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
-import time
 
 from ...app import RuntimeContext
 from ...llm.models import PullProgress
 from .. import style
 
-_MIN_INTERVAL = 1 / 30
 _WIDTH = 24
 
 
@@ -31,28 +29,20 @@ async def _pull(args: argparse.Namespace, context: RuntimeContext) -> None:
     from ...llm.client import LlmClient
 
     client = LlmClient(context.config.ollama.host, context.config.core.timeout_s)
-    tty = sys.stdout.isatty()
-    last = 0.0
-    position = 0
     last_progress: PullProgress | None = None
     stream = client.pull_model(args.model)
-    try:
-        async for progress in stream:
-            last_progress = progress
-            now = time.monotonic()
-            if now - last < _MIN_INTERVAL:
-                continue
-            last = now
-            position = (position + 1) % _WIDTH
-            line = _render(progress, position, tty=tty)
-            style.console().print(style.info(line), end="\r" if tty else "\n")
-    finally:
-        aclose = getattr(stream, "aclose", None)
-        if aclose is not None:
-            await aclose()
     final_progress = last_progress or PullProgress(status="success", completed=100, total=100)
-    final = _render(final_progress, _WIDTH - 1, tty=tty)
-    style.console().print(style.ok(final))
+    total = float(final_progress.total or final_progress.completed or 0) or 100.0
+    with style.progress("pull", total, total_bytes=True) as bar:
+        try:
+            async for progress in stream:
+                last_progress = progress
+                bar.update(float(progress.completed or 0))
+        finally:
+            aclose = getattr(stream, "aclose", None)
+            if aclose is not None:
+                await aclose()
+            final_progress = last_progress or final_progress
 
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:

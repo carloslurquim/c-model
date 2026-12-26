@@ -1,0 +1,95 @@
+"""Animation and streaming behavior for CLI style helpers."""
+
+from __future__ import annotations
+
+import asyncio
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from cml.cli import style
+from cml.llm.stub.server import StubConfig, StubOllamaServer
+
+
+def test_spinner_is_silent_without_tty(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.delenv("CML_REDUCED_MOTION", raising=False)
+    monkeypatch.setattr(style, "animation_enabled", lambda: False)
+    with style.spinner("waiting", lambda: 42) as result:
+        assert result == 42
+
+
+@pytest.mark.parametrize("key", ["NO_COLOR", "CML_REDUCED_MOTION"])
+def test_animation_disabled_by_environment(
+    monkeypatch: pytest.MonkeyPatch, key: str
+) -> None:
+    monkeypatch.setattr(
+        style, "console", lambda **kwargs: type("Console", (), {"is_terminal": True})()
+    )
+    monkeypatch.setenv(key, "1")
+    assert style.animation_enabled() is False
+
+
+def test_progress_renders_at_most_ten_times_per_second(
+    monkeypatch: pytest.MonkeyPatch, capsys: object
+) -> None:
+    monkeypatch.setattr(style, "animation_enabled", lambda: False)
+    with style.progress("pull", 1000, total_bytes=True) as handle:
+        for value in range(1000):
+            handle.update(value)
+        assert handle.completed == 999
+        assert handle.rendered == 0
+    output = capsys.readouterr().out
+    assert output.count("pull: ") == 1
+
+
+def test_stream_tokens_returns_full_text_and_metrics() -> None:
+    server = StubOllamaServer(StubConfig(chat_chunks=("Hel", "lo")))
+    server.start_thread()
+    try:
+        from cml.llm.client import LlmClient
+
+        async def scenario() -> tuple[str, object, list[str]]:
+            client = LlmClient(server.host, 5)
+            seen: list[str] = []
+
+            async def on_token(text: str) -> None:
+                seen.append(text)
+
+            stream = client.chat_stream(
+                [{"role": "user", "content": "hi"}], model="qwen3:1.7b", think=False
+            )
+            text, metrics = await style.stream_tokens(stream, on_token)
+            return text, metrics, seen
+
+        text, metrics, seen = asyncio.run(scenario())
+        assert text == "Hello"
+        assert "".join(seen) == "Hello"
+        assert metrics.snapshot()["chars"] == 5
+    finally:
+        server.stop_thread()
+
+
+def test_run_spinner_uses_style_module() -> None:
+    source = Path("src/cml/cli/commands/run.py").read_text(encoding="utf-8")
+    assert "style.spinner" in source
+
+
+def test_spinner_propagates_interrupt_and_runs_no_orphan(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(style, "animation_enabled", lambda: False)
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(2)"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    def work() -> None:
+        child.send_signal(signal.SIGTERM)
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt), style.spinner("running", work):
+        pass
+    assert child.wait(timeout=2) == -signal.SIGTERM

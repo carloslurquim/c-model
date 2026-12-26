@@ -165,16 +165,15 @@ def test_pull_reports_determinate_and_indeterminate_progress(
     determinate = create(StubConfig(pull_total=100, pull_steps=8))
     result = run_cml(config_path, cml_env(env, determinate), "pull", "qwen3:1.7b")
     assert result.returncode == 0
-    percents = [int(value) for value in re.findall(r"(\d+)%", result.stdout)]
-    assert percents == sorted(percents)
-    assert percents[-1] == 100
-    assert len(percents) <= 9
+    assert result.stdout.count("pull: ") == 1
+    assert " in " in result.stdout
+    assert "\x1b[" not in result.stdout
 
     indeterminate = create(StubConfig(pull_total=None, pull_steps=8))
     result = run_cml(config_path, cml_env(env, indeterminate), "pull", "qwen3:1.7b")
     assert result.returncode == 0
-    assert "pulling" in result.stdout
-    assert "%" not in result.stdout
+    assert result.stdout.startswith("pull: ")
+    assert result.stdout.count("pull: ") == 1
 
 
 def test_sigint_cancels_pull(

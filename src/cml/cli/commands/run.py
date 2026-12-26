@@ -93,7 +93,15 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         state_db=str(context.paths.state_db),
         script_hash=script_hash,
     )
-    result = Supervisor().submit(request)
+    def submit() -> Any:
+        return Supervisor().submit(request)
+
+    try:
+        with style.spinner("running", submit) as submitted:
+            result = submitted
+    except KeyboardInterrupt:
+        style.console(stderr=True).print(style.dim("cancelled"))
+        return 130
     log_event(
         logger,
         "run_end",

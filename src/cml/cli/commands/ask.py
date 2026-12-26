@@ -12,7 +12,7 @@ from typing import Any
 
 from ...app import RuntimeContext
 from ...errors import LlmError
-from ...llm.streaming import StreamChunk, StreamMetrics, coalesce
+from ...llm.streaming import StreamChunk, StreamMetrics
 from .. import style
 
 _ROLES = {"system", "user", "assistant", "tool"}
@@ -61,15 +61,6 @@ def _validate_json(value: Any, schema: Mapping[str, Any]) -> str | None:
     return None
 
 
-async def _observed(
-    stream: AsyncIterator[StreamChunk], metrics: StreamMetrics
-) -> AsyncIterator[StreamChunk]:
-    """Observe raw chunks before coalescing them for output."""
-    async for chunk in stream:
-        metrics.observe(chunk)
-        yield chunk
-
-
 def _options(args: argparse.Namespace, context: RuntimeContext) -> dict[str, Any]:
     """Build Ollama options from config and CLI flags."""
     core = context.config.core
@@ -93,14 +84,19 @@ def _metrics_line(metrics: StreamMetrics) -> str:
     )
 
 
-async def _collect(stream: AsyncIterator[StreamChunk], *, stream_output: bool) -> str:
+async def _collect(
+    stream: AsyncIterator[StreamChunk],
+    *,
+    stream_output: bool,
+    metrics: StreamMetrics | None = None,
+) -> tuple[str, StreamMetrics]:
     """Collect streamed text, optionally printing chunks immediately."""
-    parts: list[str] = []
-    async for chunk in coalesce(stream):
-        parts.append(chunk.text)
+
+    def on_token(text: str) -> None:
         if stream_output:
-            style.console().print(chunk.text, end="")
-    return "".join(parts)
+            style.console().print(text, end="")
+
+    return await style.stream_tokens(stream, on_token, metrics)
 
 
 async def _ask(
@@ -123,20 +119,17 @@ async def _ask(
     messages: list[dict[str, str]] = [{"role": "user", "content": args.prompt}]
     metrics = StreamMetrics()
     retries = 0
-    metrics.start()
-    text = await _collect(
-        _observed(
-            client.chat_stream(
-                messages,
-                model=model,
-                system=system,
-                options=options,
-                think=think,
-                format=schema,
-            ),
-            metrics,
+    text, metrics = await _collect(
+        client.chat_stream(
+            messages,
+            model=model,
+            system=system,
+            options=options,
+            think=think,
+            format=schema,
         ),
         stream_output=stream_output and schema is None,
+        metrics=metrics,
     )
     if schema is not None:
         try:
@@ -153,19 +146,17 @@ async def _ask(
                     "content": f"Previous response was invalid JSON: {error}. Return valid JSON.",
                 }
             )
-            text = await _collect(
-                _observed(
-                    client.chat_stream(
-                        messages,
-                        model=model,
-                        system=system,
-                        options=options,
-                        think=think,
-                        format=schema,
-                    ),
-                    metrics,
+            text, metrics = await _collect(
+                client.chat_stream(
+                    messages,
+                    model=model,
+                    system=system,
+                    options=options,
+                    think=think,
+                    format=schema,
                 ),
                 stream_output=False,
+                metrics=metrics,
             )
             try:
                 decoded = json.loads(text)
@@ -184,9 +175,24 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     if args.json_schema:
         schema = json.loads(Path(args.json_schema).read_text(encoding="utf-8"))
     stream_output = sys.stdout.isatty() if args.stream is None else bool(args.stream)
-    text, metrics, retries = asyncio.run(
-        _ask(args, context, schema=schema, stream_output=stream_output and not args.json)
-    )
+    def request() -> tuple[str, StreamMetrics, int]:
+        return asyncio.run(
+            _ask(args, context, schema=schema, stream_output=stream_output and not args.json)
+        )
+
+    if stream_output:
+        try:
+            text, metrics, retries = request()
+        except KeyboardInterrupt:
+            style.console(stderr=True).print(style.dim("cancelled"))
+            return 130
+    else:
+        try:
+            with style.spinner("asking", request) as requested:
+                text, metrics, retries = requested
+        except KeyboardInterrupt:
+            style.console(stderr=True).print(style.dim("cancelled"))
+            return 130
     if args.json:
         print(
             json.dumps(

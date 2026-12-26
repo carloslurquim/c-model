@@ -1,41 +1,30 @@
-<div align="center">
+ <div align="left">
 
-```
-  ██████     ███    ███  ██████  ██████  ███████ ██
- ██          ████  ████ ██    ██ ██   ██ ██      ██
- ██          ██ ████ ██ ██    ██ ██   ██ █████   ██
- ██          ██  ██  ██ ██    ██ ██   ██ ██      ██
-  ██████     ██      ██  ██████  ██████  ███████ ███████
-```
+<img src="./docs/banner.png">
 
-C-Model (`cml`) is a Linux CLI for local AI, CM scripts, and scheduled automation.
+`cml` is a Linux CLI for local AI, CM scripting, and scheduled automation.
 
-Install: `uv add c-model` or use the release zip.
-
-Run: `cml --version`
+[Installation](#installation) | [Quickstart](#quickstart) | [Documentation](#documentation)
 
 </div>
 
-[![CI](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml/badge.svg)](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/carloslurquim/c-model)](https://github.com/carloslurquim/c-model/releases/latest)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="left">
+  <a href="https://github.com/carloslurquim/c-model/actions/workflows/ci.yml"><img src="https://github.com/carloslurquim/c-model/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/carloslurquim/c-model/releases/latest"><img src="https://img.shields.io/github/v/release/carloslurquim/c-model" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+</p>
 
-## Examples
-
-```sh
-cml --version                         # print version
-cml status                            # show CPU, RAM, disk
-cml doctor                            # show host and model status
-cml config path                       # print config path
-cml config show                       # print default config
-cml run examples/system_report.cm     # run a sandboxed script
-cml ask "Explain Landlock briefly"    # ask the default model
-cml                                   # print welcome, status, and commands
-```
+---
 
 ## Installation
 
-From a release zip:
+Install using [uv](https://docs.astral.sh/uv/):
+
+```sh
+uv add c-model
+```
+
+Alternatively, download the latest Linux release from [GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
 
 ```sh
 unzip cml-linux-x86_64-0.1.3.zip
@@ -43,22 +32,9 @@ cd cml
 ./cml --version
 ```
 
-From source:
-
-```sh
-uv add c-model
-```
-
-## Features
-
-- Streaming Ollama client with model registry and pull progress.
-- Sandboxed CM runner with capabilities, rlimits, and audit logs.
-- SQLite scheduler with overlap skip and foreground daemon.
-- Loopback API with bearer-token authentication.
-
 ## Quickstart
 
-The minimal commands work without Ollama, an API, or a browser.
+C-Model provides a set of commands that work without Ollama or external services:
 
 ```sh
 cml --version
@@ -69,40 +45,112 @@ cml config path
 cml config show
 ```
 
-Optional commands need their services or a terminal:
+Run a CM script or interact with a local model:
 
 ```sh
-cml ask "Explain Landlock in one paragraph"
 cml run examples/system_report.cm
+cml ask "Explain Landlock briefly"
+```
+
+Start the interactive CLI:
+
+```sh
 cml
+```
+
+## Features
+
+<details>
+<summary>
+<!--  <img src="https://api.iconify.design/iconoir/cpu.svg?color=%233776AB" width="16" height="16" align="absmiddle" />-->
+  <sub>MODELS & INFERENCE</sub>
+</summary>
+
+- <sub>**Ollama client**: Native streaming client for local model inference.</sub>
+- <sub>**Model registry**: Model discovery, metadata and registry management.</sub>
+- <sub>**Pull progress**: Real-time model download progress and status tracking.</sub>
+
+</details>
+
+<details>
+<summary>
+<!--  <img src="https://api.iconify.design/iconoir/terminal.svg?color=%233776AB" width="16" height="16" align="absmiddle" />-->
+  <sub>EXECUTION & SECURITY</sub>
+</summary>
+
+- <sub>**Sandboxed execution**: Isolated execution environment for `.cm` scripts.</sub>
+- <sub>**Capabilities**: Explicit permission-based access to system resources.</sub>
+- <sub>**Resource limits**: Controlled execution budgets and resource consumption.</sub>
+- <sub>**Audit logs**: Execution records and security event tracking.</sub>
+
+</details>
+
+<details>
+<summary>
+<!--  <img src="https://api.iconify.design/iconoir/calendar.svg?color=%233776AB" width="16" height="16" align="absmiddle" />-->
+  <sub>TASKS & AUTOMATION</sub>
+</summary>
+
+- <sub>**SQLite storage**: Persistent, database-backed scheduling.</sub>
+- <sub>**Overlap prevention**: Prevents conflicting or overlapping executions.</sub>
+- <sub>**Foreground daemon**: Scheduler daemon with foreground operation.</sub>
+
+</details>
+
+<details>
+<summary>
+<!--  <img src="https://api.iconify.design/iconoir/server.svg?color=%233776AB" width="16" height="16" align="absmiddle" />-->
+  <sub>HTTP & AUTHENTICATION</sub>
+</summary>
+
+- <sub>**Loopback HTTP**: Local-only HTTP API endpoint.</sub>
+- <sub>**Bearer authentication**: Token-based authentication for API access.</sub>
+
+</details>
+
+## Examples
+
+```sh
+cml --version                         # print version
+cml status                            # show system resources
+cml doctor                            # inspect host and model status
+cml config path                       # print configuration path
+cml config show                       # display default configuration
+cml run examples/system_report.cm     # execute a CM script
+cml ask "Explain Landlock briefly"    # query the default model
+cml                                   # open the interactive CLI
 ```
 
 ## Performance
 
-Measured on an idle Linux x86_64 host. Bars compare actual values with the
-20 percent slack limits.
+Benchmarks measured on an idle Linux x86_64 host. Bars compare measured values against the configured 20% slack limits.
 
-![Startup](docs/perf/charts/startup.svg)
+<p align="center">
+  <img src="docs/perf/charts/startup.svg" alt="Startup performance" width="100%">
+</p>
 
-![Bundle composition](docs/perf/charts/bundle.svg)
+<p align="center">
+  <img src="docs/perf/charts/bundle.svg" alt="Bundle composition" width="100%">
+</p>
 
-![Gates](docs/perf/charts/gates.svg)
+<p align="center">
+  <img src="docs/perf/charts/gates.svg" alt="Validation gates" width="100%">
+</p>
 
-Raw values: `docs/perf/data.json`.
+Raw measurements: [`docs/perf/data.json`](docs/perf/data.json).
 
 ## Documentation
 
-- [CLI reference](docs/cli.md)
+- [CLI Reference](docs/cli.md)
 - [Configuration](docs/config.md)
-- [CM language](docs/language.md)
+- [CM Language](docs/language.md)
 - [Security](docs/security.md)
 - [Scheduler](docs/scheduler.md)
-- [Getting started](docs/getting-started.md)
+- [Getting Started](docs/getting-started.md)
 - [Development](docs/development.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
-## License and credits
+## License
 
-MIT License. See `LICENSE`.
+Released under the [MIT License](LICENSE), built by [Carlos Lurqui](https://github.com/carloslurquim).
 
-Built by Carlos Lurqui &mdash; https://github.com/carloslurquim. MIT License.

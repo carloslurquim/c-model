@@ -266,6 +266,10 @@ class Supervisor:
                         "message": f"child exited with status {process.exitcode}",
                     }
         finally:
+            _terminate(process, signal.SIGTERM)
+            process.join(0.5)
+            if process.is_alive():
+                _terminate(process, signal.SIGKILL)
             parent.close()
             process.join(0.5)
         if result is not None:
