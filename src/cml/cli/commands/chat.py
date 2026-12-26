@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -12,6 +11,7 @@ from typing import TYPE_CHECKING
 from ...app import RuntimeContext
 from ...errors import CmlError
 from ...llm.streaming import StreamChunk, StreamMetrics, coalesce
+from .. import style
 
 if TYPE_CHECKING:
     from ...llm.client import LlmClient
@@ -59,12 +59,12 @@ async def _reply(
     try:
         async for chunk in coalesce(_observed(stream, metrics)):
             parts.append(chunk.text)
-            print(chunk.text, end="", flush=True)
+            style.console().print(chunk.text, end="")
     finally:
         aclose = getattr(stream, "aclose", None)
         if aclose is not None:
             await aclose()
-    print()
+    style.console().print()
     return "".join(parts), metrics
 
 
@@ -123,10 +123,10 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
                 _reply(client, messages, model=model, system=system, options=options)
             )
         except KeyboardInterrupt:
-            sys.stderr.write("\ninterrupted\n")
+            style.console(stderr=True).print(style.dim("interrupted"))
             continue
         except CmlError as exc:
-            sys.stderr.write(f"cml: {exc}\n")
+            style.print_error(exc.code, exc.message)
             continue
         messages.append({"role": "assistant", "content": reply})
         append_history(history_path, [reply])

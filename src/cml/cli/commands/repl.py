@@ -12,8 +12,9 @@ from ...dsl import builtins
 from ...dsl.interpreter import run_program
 from ...dsl.parser import parse
 from ...dsl.typesys import check
-from ...errors import CmError
+from ...errors import CmError, CmlError
 from ...sandbox.policy import CapabilitySet
+from .. import style
 
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
@@ -30,7 +31,7 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
             return 0
         if line.startswith("@cap"):
             policy = CapabilitySet.from_mapping(dict(_pragma_values(line)))
-            print("capabilities updated")
+            style.print_ok("capabilities updated")
             continue
         lines.append(line)
         source = "flow __repl {\n" + "\n".join(lines) + "\n}\n"
@@ -49,9 +50,9 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
                 clock=__import__("time").monotonic,
             )
             run_program(program, cm_context)
-            print("ok")
+            style.print_ok("ok")
         except CmError as exc:
-            print(exc)
+            style.print_error(exc.code, exc.message)
     return 0
 
 
@@ -62,10 +63,10 @@ def _pragma_values(line: str) -> list[tuple[str, Any]]:
 
     match = re.match(r"@cap\((.*)\)", line)
     if match is None:
-        raise CmError("CM-E702", "invalid capability pragma")
+        raise CmlError("CML-CFG-002", "invalid capability pragma")
     source = match.group(1)
     tree = ast.parse(f"dict({source})", mode="eval")
     values = ast.literal_eval(tree.body)
     if not isinstance(values, dict):
-        raise CmError("CM-E702", "invalid capability pragma")
+        raise CmlError("CML-CFG-002", "invalid capability pragma")
     return [(str(key), value) for key, value in values.items()]

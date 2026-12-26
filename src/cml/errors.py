@@ -20,6 +20,8 @@ LLM_EXIT_CODES: dict[ErrorCode, int] = {
     "CML-LLM-002": EXIT_NOT_FOUND,
     "CML-LLM-003": EXIT_RUNTIME,
     "CML-LLM-004": EXIT_RUNTIME,
+    "CML-E010": EXIT_ENVIRONMENT,
+    "CML-EX-001": EXIT_RUNTIME,
 }
 
 CM_EXIT_CODES: dict[ErrorCode, int] = {
@@ -46,6 +48,15 @@ CM_EXIT_CODES: dict[ErrorCode, int] = {
     "CM-E705": EXIT_RUNTIME,
     "CM-E706": EXIT_RUNTIME,
 }
+
+EXIT_CODES = {**CM_EXIT_CODES, **LLM_EXIT_CODES}
+EXIT_CODES.update(
+    {
+        "CML-CFG-001": EXIT_USAGE,
+        "CML-CFG-002": EXIT_USAGE,
+        "CML-CFG-003": EXIT_USAGE,
+    }
+)
 
 
 @dataclass(frozen=True, slots=True)

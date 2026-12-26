@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...errors import CmError
+from ...errors import CmError, CmlError
 from . import BuiltinContext
 
 
 def call(kind: str, args: list[Any], context: BuiltinContext) -> Any:
     """Dispatch one jobs builtin through context callbacks."""
     if not context.config.get("experiment_jobs", False):
-        raise CmError("CM-E702", "jobs.spawn is experimental; set [experiments] jobs = true")
+        raise CmlError("CML-E010", "jobs.spawn is experimental; set [experiments] jobs = true")
     callback = context.job_handles.get("callback")
     if kind == "spawn":
         if callback is None or not callable(callback):

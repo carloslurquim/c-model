@@ -18,6 +18,7 @@ from ...sandbox import linux as sandbox_linux
 from ...sandbox.landlock import apply as apply_landlock
 from ...sandbox.policy import CapabilitySet
 from ...sandbox.rlimits import apply as apply_rlimits
+from .. import style
 
 _CONTEXT = get_context("spawn")
 
@@ -69,12 +70,14 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run a command with read-only cwd and no network by default."""
     argv = _argv(args)
     if not argv:
-        sys.stderr.write("usage: cml sandbox [--read DIR] ... -- cmd...\n")
+        style.console(stderr=True).print(
+            style.warn("usage: cml sandbox [--read DIR] ... -- cmd...")
+        )
         return 1
     cwd = Path.cwd()
     executable = shutil.which(argv[0])
     if executable is None:
-        sys.stderr.write(f"cml: command not found: {argv[0]}\n")
+        style.console(stderr=True).print(style.error(f"command not found: {argv[0]}"))
         return 2
     policy = CapabilitySet.from_mapping(
         {

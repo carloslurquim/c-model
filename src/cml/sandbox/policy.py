@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from ..errors import CmError
+from ..errors import CmError, CmlError
 
 _KEYS = (
     "fs_read",
@@ -42,7 +42,7 @@ class CapabilitySet:
         """Build a policy from validated CM pragma or CLI values."""
         unknown = set(values) - set(_KEYS)
         if unknown:
-            raise CmError("CM-E702", f"unknown capability: {sorted(unknown)[0]}")
+            raise CmlError("CML-CFG-001", f"unknown capability: {sorted(unknown)[0]}")
         data: dict[str, Any] = {}
         for key in _KEYS:
             if key not in values:
@@ -54,26 +54,26 @@ class CapabilitySet:
                 if not isinstance(value, Sequence) or any(
                     not isinstance(item, str) for item in value
                 ):
-                    raise CmError("CM-E702", f"invalid capability list: {key}")
+                    raise CmlError("CML-CFG-002", f"invalid capability list: {key}")
                 data[key] = tuple(value)
             elif key == "net":
                 if isinstance(value, str):
                     value = (value,)
                 if isinstance(value, Sequence) and not isinstance(value, str):
                     if any(not isinstance(item, str) for item in value):
-                        raise CmError("CM-E702", "invalid net allowlist")
+                        raise CmlError("CML-CFG-002", "invalid net allowlist")
                     data[key] = tuple(value)
                 elif isinstance(value, bool):
                     data[key] = value
                 else:
-                    raise CmError("CM-E702", "invalid net capability")
+                    raise CmlError("CML-CFG-002", "invalid net capability")
             elif not isinstance(value, bool):
-                raise CmError("CM-E702", f"invalid boolean capability: {key}")
+                raise CmlError("CML-CFG-002", f"invalid boolean capability: {key}")
             else:
                 data[key] = value
         policy = cls(**data)
         if policy.allow_js and not policy.browser:
-            raise CmError("CM-E702", "allow_js requires browser capability")
+            raise CmlError("CML-CFG-003", "allow_js requires browser capability")
         return policy
 
     def with_paths(

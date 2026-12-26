@@ -13,6 +13,7 @@ from typing import Any
 from ...app import RuntimeContext
 from ...errors import LlmError
 from ...llm.streaming import StreamChunk, StreamMetrics, coalesce
+from .. import style
 
 _ROLES = {"system", "user", "assistant", "tool"}
 
@@ -98,7 +99,7 @@ async def _collect(stream: AsyncIterator[StreamChunk], *, stream_output: bool) -
     async for chunk in coalesce(stream):
         parts.append(chunk.text)
         if stream_output:
-            print(chunk.text, end="", flush=True)
+            style.console().print(chunk.text, end="")
     return "".join(parts)
 
 
@@ -199,9 +200,9 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
             )
         )
     elif not stream_output:
-        print(text)
+        style.console().print(text)
     if stream_output and not args.json:
-        print()
+        style.console().print()
     if not getattr(args, "quiet", False):
-        sys.stderr.write(_metrics_line(metrics) + "\n")
+        style.console(stderr=True).print(style.dim(_metrics_line(metrics)))
     return 0

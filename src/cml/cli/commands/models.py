@@ -9,6 +9,7 @@ import sys
 
 from ...app import RuntimeContext
 from ...errors import LlmError
+from .. import style
 
 
 def _plain_table(headers: list[str], rows: list[list[str]]) -> None:
@@ -27,7 +28,6 @@ def _table(headers: list[str], rows: list[list[str]], args: argparse.Namespace) 
     if not sys.stdout.isatty() or getattr(args, "plain", False) or getattr(args, "no_color", False):
         _plain_table(headers, rows)
         return
-    from rich.console import Console
     from rich.table import Table
 
     table = Table()
@@ -35,7 +35,7 @@ def _table(headers: list[str], rows: list[list[str]], args: argparse.Namespace) 
         table.add_column(header)
     for row in rows:
         table.add_row(*row)
-    Console().print(table)
+    style.console().print(table)
 
 
 async def _registry(args: argparse.Namespace, context: RuntimeContext) -> dict[str, object]:

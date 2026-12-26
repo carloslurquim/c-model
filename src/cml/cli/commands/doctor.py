@@ -13,6 +13,7 @@ from ...app import RuntimeContext
 from ...errors import LLM_EXIT_CODES
 from ...sandbox.landlock import probe_rules
 from ...sandbox.linux import landlock_abi
+from .. import style
 
 
 def _fetch_json(url: str, timeout: float = 2.0) -> dict[str, object] | None:
@@ -100,7 +101,8 @@ def run(args: Namespace, context: RuntimeContext) -> int:
             )
         )
         return 0 if reachable else LLM_EXIT_CODES["CML-LLM-001"]
-    print("cml doctor")
+    console = style.console()
+    console.print(style.accent("cml doctor"))
     keys = (
         "version",
         "python",
@@ -118,11 +120,17 @@ def run(args: Namespace, context: RuntimeContext) -> int:
         "kernel",
     )
     for key in keys:
-        print(f"{key}: {data[key]}")
+        value = str(data[key])
+        if key.startswith("landlock") and ("degraded" in value or "unavailable" in value):
+            console.print(f"{key}: ", style.warn(value), sep="")
+        elif key in {"ollama_reachable", "default_model_present"} and data[key] is False:
+            console.print(f"{key}: ", style.error(value), sep="")
+        else:
+            console.print(f"{key}: ", style.info(value), sep="")
     if not reachable:
-        print("instructions: " + instructions)
-    print(f"sandbox: {sandbox_summary}")
-    print("note: bundle budget checks are recorded in STATUS.md")
+        console.print("instructions: ", style.warn(instructions), sep="")
+    console.print("sandbox: ", style.warn(sandbox_summary), sep="")
+    console.print("note: ", style.dim("bundle budget checks are recorded in STATUS.md"), sep="")
     if perf:
-        print(f"perf: {perf['budget_gate']}")
+        console.print("perf: ", style.info(perf["budget_gate"]), sep="")
     return 0

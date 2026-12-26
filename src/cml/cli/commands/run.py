@@ -15,11 +15,12 @@ from ...app import RuntimeContext
 from ...config import strict_sandbox
 from ...dsl.parser import parse
 from ...dsl.typesys import check
-from ...errors import CM_EXIT_CODES, CmError
+from ...errors import CM_EXIT_CODES, CmError, CmlError
 from ...logging import log_event
 from ...runtime.protocol import ScriptRequest
 from ...runtime.supervisor import Supervisor
 from ...sandbox.policy import CapabilitySet
+from .. import style
 
 _MAX_SCRIPT_BYTES = 512 * 1024
 
@@ -29,7 +30,7 @@ def _script_args(values: list[str]) -> dict[str, Any]:
     result: dict[str, Any] = {}
     for value in values:
         if "=" not in value:
-            raise CmError("CM-E702", f"invalid --arg: {value}")
+            raise CmlError("CML-CFG-002", f"invalid --arg: {value}")
         key, item = value.split("=", 1)
         try:
             result[key] = json.loads(item)
@@ -117,7 +118,7 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
                 )
             )
             return CM_EXIT_CODES.get(error["code"], 4)
-        sys.stderr.write(stderr)
+        style.console(stderr=True).print(style.error(stderr.rstrip("\n")))
         if declared:
             sys.stderr.write(f"note: declared capabilities: {json.dumps(declared)}\n")
         return CM_EXIT_CODES.get(error["code"], 4)
@@ -134,5 +135,5 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
             )
         )
     else:
-        print(f"run ok: {path}")
+        style.print_ok(f"run ok: {path}")
     return 0

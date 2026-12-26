@@ -8,18 +8,23 @@ import json
 from ...app import RuntimeContext
 from ...browser.backend import detect_browser
 from ...browser.cdp import CdpBackend
-from ...errors import CmError
+from ...errors import CmError, CmlError
+from .. import style
 
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run one browser command."""
     if not context.config.experiments.browser:
-        raise CmError("CM-E702", "browser tools are experimental; set [experiments] browser = true")
+        raise CmlError(
+            "CML-E010",
+            "browser is experimental; set [experiments] browser = true",
+            exit_code=3,
+        )
     action = getattr(args, "action", None) or "status"
     status = detect_browser()
     data: dict[str, object] = {"executable": status.executable, "available": status.available}
     if action == "status":
-        print(f"browser: {status.executable or 'not found'}")
+        style.console().print(style.info(f"browser: {status.executable or 'not found'}"))
     elif action == "install":
         print("install Chromium or Chrome outside cml; browsers are never bundled")
     elif action in {"open", "screenshot"}:
@@ -29,9 +34,9 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         session = backend.open(args.url)
         if action == "screenshot":
             backend.call("screenshot", [session, args.path])
-            print(args.path)
+            style.print_ok(args.path)
         else:
-            print(session)
+            style.print_ok(session)
         backend.call("close", [session])
     else:
         raise CmError("CM-E501", f"unknown browser action: {action}")

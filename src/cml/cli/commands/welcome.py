@@ -6,6 +6,7 @@ import sys
 
 from ... import __version__
 from ...util.telemetry import system_metrics
+from .. import style
 
 _BANNER = r"""
   ____ ___  ___  _   _ _____   _ _____ ___ ___  _  _   _
@@ -42,5 +43,11 @@ def run(args: object) -> int:
         lines.insert(0, _BANNER)
     lines.extend(f"  {command:<18} {description}" for command, description in _COMMANDS)
     lines.append("try: cml ask ... or cml --help")
-    print("\n".join(lines))
+    console = style.console()
+    if sys.stdout.isatty():
+        console.print(style.accent("\n".join(lines[:6])))
+        for line in lines[6:]:
+            console.print(style.dim(line) if line.startswith("try:") else style.info(line))
+    else:
+        console.print("\n".join(lines))
     return 0

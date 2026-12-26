@@ -16,7 +16,7 @@ import pytest
 from cml.config import LimitsConfig
 from cml.dsl import builtins
 from cml.dsl.builtins import browser_mod, jobs_mod, net_mod
-from cml.errors import CmError
+from cml.errors import CmError, CmlError
 from cml.runtime.executor import execute
 from cml.runtime.protocol import Message, ScriptRequest, message
 from cml.runtime.supervisor import Supervisor
@@ -357,9 +357,9 @@ def test_jobs_spawn_is_experimental(tmp_path: Path) -> None:
         env={},
         clock=lambda: 1.0,
     )
-    with pytest.raises(CmError) as gated:
+    with pytest.raises(CmlError) as gated:
         jobs_mod.call("spawn", ["worker", []], context)
-    assert gated.value.code == "CM-E702"
+    assert gated.value.code == "CML-E010"
     context.config["experiment_jobs"] = True
     context.job_handles["callback"] = lambda name, args: 42
     assert jobs_mod.call("spawn", ["worker", []], context) == "1"

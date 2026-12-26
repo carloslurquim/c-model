@@ -9,6 +9,7 @@ import time
 
 from ...app import RuntimeContext
 from ...llm.models import PullProgress
+from .. import style
 
 _MIN_INTERVAL = 1 / 30
 _WIDTH = 24
@@ -44,14 +45,14 @@ async def _pull(args: argparse.Namespace, context: RuntimeContext) -> None:
             last = now
             position = (position + 1) % _WIDTH
             line = _render(progress, position, tty=tty)
-            print(line, end="\r" if tty else "\n", flush=True)
+            style.console().print(style.info(line), end="\r" if tty else "\n")
     finally:
         aclose = getattr(stream, "aclose", None)
         if aclose is not None:
             await aclose()
     final_progress = last_progress or PullProgress(status="success", completed=100, total=100)
     final = _render(final_progress, _WIDTH - 1, tty=tty)
-    print(final, end="\n" if tty else "\n", flush=True)
+    style.console().print(style.ok(final))
 
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:

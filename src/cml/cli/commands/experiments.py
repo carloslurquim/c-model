@@ -6,8 +6,9 @@ import argparse
 from pathlib import Path
 
 from ...app import RuntimeContext
-from ...errors import CmError
+from ...errors import CmlError
 from ...experiments import EXPERIMENTS, RISK
+from .. import style
 
 
 def _read(path: Path) -> str:
@@ -39,12 +40,13 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     if action == "list":
         for name, description in EXPERIMENTS.items():
             enabled = getattr(context.config.experiments, name)
-            print(f"{name}\t{RISK[name]}\t{'on' if enabled else 'off'}\t{description}")
+            state = "on" if enabled else "off"
+            style.console().print(style.info(f"{name}\t{RISK[name]}\t{state}\t{description}"))
         return 0
     name = str(args.name)
     if name not in EXPERIMENTS:
-        raise CmError("CM-E702", f"unknown experiment: {name}")
+        raise CmlError("CML-CFG-001", f"unknown experiment: {name}")
     config_path = context.config.config_path or context.paths.config_file
     _set_flag(config_path, name, action == "enable")
-    print(f"{action}: {name}")
+    style.print_ok(f"{action}: {name}")
     return 0

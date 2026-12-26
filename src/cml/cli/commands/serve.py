@@ -7,18 +7,23 @@ import asyncio
 
 from ...api.server import ApiServer
 from ...app import RuntimeContext
-from ...errors import CmError
+from ...errors import CmlError
+from .. import style
 
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run the API server with a generated 0600 token."""
     if not context.config.experiments.api:
-        raise CmError("CM-E702", "api is experimental; set [experiments] api = true")
+        raise CmlError(
+            "CML-E010",
+            "api is experimental; set [experiments] api = true",
+            exit_code=3,
+        )
     if not context.config.api.enabled:
-        raise CmError("CM-E702", "api is disabled; set [api] enabled=true")
+        raise CmlError("CML-CFG-002", "api is disabled; set [api] enabled=true")
     host = args.socket or context.config.api.host
     if host not in {"127.0.0.1", "::1"} and not host.startswith("/"):
-        raise CmError("CM-E702", "api host must be loopback or a socket path")
+        raise CmlError("CML-CFG-003", "api host must be loopback or a socket path")
     port = args.port or context.config.api.port
     server = ApiServer(
         context.paths.api_token,
@@ -27,7 +32,7 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         model=context.config.core.model,
         ollama_host=context.config.ollama.host,
     )
-    print(f"api token: {server.token}")
+    style.console().print(style.info(f"api token: {server.token}"))
     try:
         asyncio.run(server.serve())
     except KeyboardInterrupt:

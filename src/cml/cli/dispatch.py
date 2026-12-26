@@ -5,13 +5,15 @@ from __future__ import annotations
 import importlib
 import os
 import sys
+import traceback
 from argparse import Namespace
 from types import ModuleType
 
 from ..app import RuntimeContext, build_context
-from ..errors import EXIT_INTERRUPTED, EXIT_USAGE, LLM_EXIT_CODES, CmlError
+from ..errors import EXIT_CODES, EXIT_INTERRUPTED, EXIT_USAGE, CmlError
 from ..logging import configure_logging, log_event
 from ..paths import ensure_dirs
+from . import style
 
 _COMMANDS = {
     "ask": "ask",
@@ -50,7 +52,12 @@ def _load(module_name: str) -> ModuleType | None:
 
 def _exit_code(exc: CmlError) -> int:
     """Map a typed error code to the documented CLI exit code."""
-    return LLM_EXIT_CODES.get(exc.code, exc.exit_code)
+    return EXIT_CODES.get(exc.code, exc.exit_code)
+
+
+def _debug(args: Namespace) -> bool:
+    """Return True when debug output is requested."""
+    return bool(getattr(args, "debug", False)) or os.environ.get("CML_DEBUG") == "1"
 
 
 def dispatch(args: Namespace) -> int:
@@ -89,7 +96,14 @@ def dispatch(args: Namespace) -> int:
         sys.stderr.write("\n")
         return EXIT_INTERRUPTED
     except CmlError as exc:
-        sys.stderr.write(f"cml: {exc}\n")
+        if _debug(args):
+            traceback.print_exc(file=sys.stderr)
+        style.print_error(exc.code, exc.message)
         if exc.note:
-            sys.stderr.write(f"note: {exc.note}\n")
+            style.console(stderr=True).print(style.dim(f"note: {exc.note}"))
         return _exit_code(exc)
+    except Exception as exc:
+        if _debug(args):
+            traceback.print_exc(file=sys.stderr)
+        style.print_error("CML-EX-001", str(exc))
+        return EXIT_CODES["CML-EX-001"]

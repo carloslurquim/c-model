@@ -6,16 +6,23 @@ from argparse import Namespace
 
 from ...app import RuntimeContext
 from ...config import default_toml
+from .. import style
 
 
 def run(args: Namespace, context: RuntimeContext) -> int:
     """Print the config path or the default TOML document."""
     action = getattr(args, "action", None) or "path"
     if action == "path":
-        print(context.paths.config_file)
+        style.console().print(style.accent(context.paths.config_file))
         return 0
     if action == "show":
-        print(default_toml())
+        for line in default_toml().splitlines():
+            if line.startswith("["):
+                style.console().print(style.accent(line))
+            elif line:
+                style.console().print(style.info(line))
+            else:
+                style.console().print()
         return 0
     if action == "edit":
         import os

@@ -49,11 +49,12 @@ treat spawned callbacks as sequential until a later release.
 | CM-E604 | Output or rate limit reached |
 | CM-E605 | LLM call budget exceeded |
 | CM-E701 | Sandbox environment error |
-| CM-E702 | Sandbox or experiment configuration error |
+| CM-E702 | Sandbox policy rejection in strict mode |
 | CM-E703 | Child IPC error |
 | CM-E704 | `no_new_privs` could not be set |
 | CM-E705 | Scheduled script changed after registration |
 | CM-E706 | Runtime integrity failure |
+| CML-E010 | Feature gated behind an experiment flag |
 
 Diagnostics use `path:line:column: error[CM-E4xx]: message` with a caret line.
 See `docs/security.md` for enforcement behavior.

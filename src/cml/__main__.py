@@ -8,28 +8,28 @@ _HELP_TEXT = """usage: cml [-h] [--version] [--config PATH] [--json] [--no-color
 C-Model command-line interface
 
 commands:
-  ask          ask a model one question
-  chat         interactive terminal chat
-  run          run a CM script in a sandbox
-  repl         CM read-eval-print loop
-  tasks        task and run management
-  schedule     schedule management
-  daemon       run scheduler and supervisor
-  service      manage the user service unit
-  models       list installed models
-  pull         download a model
-  model        model registry operations
-  rm           delete a model
-  ps           list loaded models
-  browser      browser detection and CDP tools
-  sandbox      run a command under policy
-  experiments  feature flags
-  serve        run the loopback API
-  doctor       show environment diagnostics
-  bench        measure model latency
-  config       show or edit configuration
-  status       show system metrics
-  temp         show CPU temperature
+  ask          ask a model one question; example: cml ask "hello"
+  chat         interactive terminal chat; example: cml chat
+  run          run a CM script in a sandbox; example: cml run task.cm
+  repl         CM read-eval-print loop; example: cml repl
+  tasks        task and run management; example: cml tasks list
+  schedule     schedule management; example: cml schedule list
+  daemon       run scheduler and supervisor; example: cml daemon
+  service      manage the user service unit; example: cml service install
+  models       list installed models; example: cml models
+  pull         download a model; example: cml pull qwen3:1.7b
+  model        model registry operations; example: cml model list
+  rm           delete a model; example: cml rm old-model
+  ps           list loaded models; example: cml ps
+  browser      (experimental) browser detection; example: cml browser status
+  sandbox      run a command under policy; example: cml sandbox -- ls
+  experiments  feature flags; example: cml experiments list
+  serve        (experimental) loopback API; example: cml serve
+  doctor       show environment diagnostics; example: cml doctor
+  bench        measure model latency; example: cml bench --n 3
+  config       show or edit configuration; example: cml config show
+  status       show system metrics; example: cml status
+  temp         show CPU temperature; example: cml temp
 """
 
 _COMMANDS = frozenset(_HELP_TEXT.split("commands:")[1].split())

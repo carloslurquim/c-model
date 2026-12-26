@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...errors import CmError
+from ...errors import CmError, CmlError
 from ...sandbox.policy import authorize_capability
 from . import BuiltinContext
 
@@ -12,7 +12,9 @@ from . import BuiltinContext
 def _enabled(context: BuiltinContext) -> None:
     """Require the browser experiment to be enabled."""
     if not context.config.get("experiment_browser", False):
-        raise CmError("CM-E702", "browser tools are experimental; set [experiments] browser = true")
+        raise CmlError(
+            "CML-E010", "browser is experimental; set [experiments] browser = true"
+        )
 
 
 def call(name: str, args: list[Any], context: BuiltinContext) -> Any:

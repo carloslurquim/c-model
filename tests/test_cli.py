@@ -59,16 +59,23 @@ def doctor_context(config_path: Path) -> object:
 
 def doctor_lines(monkeypatch: object, config_path: Path) -> str:
     """Capture doctor text output for one probe result."""
+    from io import StringIO
+
+    from rich.console import Console
+
     import cml.cli.commands.doctor as doctor
+    from cml.cli import style
 
     monkeypatch.setattr(doctor, "_fetch_json", lambda url, timeout=2.0: None)
     monkeypatch.setattr(doctor, "landlock_abi", lambda: 10)
-    captured: list[str] = []
-    monkeypatch.setattr("builtins.print", lambda value="": captured.append(str(value)))
+    buffer = StringIO()
+    monkeypatch.setattr(
+        style, "console", lambda **kwargs: Console(file=buffer, force_terminal=False, no_color=True)
+    )
     context = doctor_context(config_path)
     with contextlib.suppress(Exception):
         doctor.run(context.args, context)
-    return "\n".join(captured)
+    return buffer.getvalue()
 
 
 def test_version_and_ascii_fallback() -> None:
@@ -311,7 +318,7 @@ def test_api_token_file_permissions_and_auth(tmp_path: Path) -> None:
 def test_experiments_toggle_and_default(env: dict[str, str], config_path: Path) -> None:
     listed = run_cml(config_path, env, "experiments", "list")
     assert "agent_loop" in listed.stdout
-    assert "\toff\t" in listed.stdout
+    assert "off" in listed.stdout
     enabled = run_cml(config_path, env, "experiments", "enable", "agent_loop")
     assert enabled.returncode == 0, enabled.stderr
     assert "agent_loop = true" in config_path.read_text(encoding="utf-8")
@@ -320,7 +327,7 @@ def test_experiments_toggle_and_default(env: dict[str, str], config_path: Path) 
 def test_browser_status_is_available(env: dict[str, str], config_path: Path) -> None:
     result = run_cml(config_path, env, "browser", "status")
     assert result.returncode == 3
-    assert "experimental" in result.stderr
+    assert "CML-E010" in result.stderr
 
     config_path.write_text("[experiments]\nbrowser = true\n", encoding="utf-8")
     enabled = run_cml(config_path, env, "browser", "status")
@@ -331,7 +338,7 @@ def test_browser_status_is_available(env: dict[str, str], config_path: Path) -> 
 def test_serve_requires_experiment(env: dict[str, str], config_path: Path) -> None:
     result = run_cml(config_path, env, "serve")
     assert result.returncode == 3
-    assert "experimental" in result.stderr
+    assert "CML-E010" in result.stderr
 
 
 def test_install_command_is_removed(env: dict[str, str], config_path: Path) -> None:
@@ -367,3 +374,80 @@ def test_no_args_prints_welcome_without_tui() -> None:
     assert "try: cml ask ... or cml --help" in result.stdout
     assert "cml: use 'cml --help'" not in result.stdout
     assert "\x1b[" not in result.stdout
+
+
+def test_style_helpers_and_streams(monkeypatch: object, capsys: object) -> None:
+    from cml.cli import style
+
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert style.console().no_color is True
+    assert str(style.ok("done")) == "done"
+    style.print_ok("done")
+    style.print_error("CML-E010", "gated")
+    captured = capsys.readouterr()
+    assert captured.out == "done\n"
+    assert "error[CML-E010]: gated" in captured.err
+    assert "\x1b[" not in captured.out + captured.err
+
+
+def test_help_marks_experimental_commands() -> None:
+    result = run_cli("--help")
+    assert result.returncode == 0
+    for line in result.stdout.splitlines():
+        if line.strip().startswith(("browser ", "serve ")):
+            assert "(experimental)" in line
+
+
+def test_gated_commands_use_cml_e010(env: dict[str, str], config_path: Path) -> None:
+    for command in ("browser", "serve"):
+        result = run_cml(config_path, env, command)
+        assert result.returncode == 3
+        assert "error[CML-E010]:" in result.stderr
+        assert "INFO" not in result.stdout
+
+
+def test_debug_environment_adds_traceback(env: dict[str, str], config_path: Path) -> None:
+    debug_env = {**env, "CML_DEBUG": "1"}
+    result = run_cml(config_path, debug_env, "browser")
+    assert result.returncode == 3
+    assert "Traceback (most recent call last)" in result.stderr
+
+
+def test_scrubbed_no_color_has_no_ansi(tmp_path: Path) -> None:
+    env = bare_env(tmp_path / "no-color-home")
+    env["NO_COLOR"] = "1"
+    commands: tuple[tuple[str, ...], ...] = (
+        ("status",),
+        ("doctor",),
+        ("config", "path"),
+        ("config", "show"),
+        ("browser",),
+        ("serve",),
+    )
+    for command in commands:
+        result = run_cli(*command, env=env)
+        assert "\x1b[" not in result.stdout + result.stderr
+
+
+def test_configuration_errors_do_not_use_cm_e702(
+    env: dict[str, str], config_path: Path, tmp_path: Path
+) -> None:
+    script = tmp_path / "bad-cap.cm"
+    script.write_text("@cap(bogus=true)\nflow main {}\n", encoding="utf-8")
+    cases = (
+        ("run", str(script)),
+        ("experiments", "enable", "bogus"),
+    )
+    for command in cases:
+        result = run_cml(config_path, env, *command)
+        assert result.returncode == 1
+        assert "CML-CFG-" in result.stderr
+        assert "CM-E702" not in result.stderr
+
+    config_path.write_text(
+        "[experiments]\napi = true\n[api]\nenabled = true\nhost = \"0.0.0.0\"\n",
+        encoding="utf-8",
+    )
+    gated_config = run_cml(config_path, env, "serve")
+    assert gated_config.returncode == 1
+    assert "CML-CFG-003" in gated_config.stderr

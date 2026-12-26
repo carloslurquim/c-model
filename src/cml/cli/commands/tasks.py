@@ -20,6 +20,7 @@ from ...runtime.scheduler import Scheduler
 from ...runtime.store import Store
 from ...runtime.tasks import TaskService
 from ...sandbox.policy import CapabilitySet
+from .. import style
 
 
 def _service(store: Store, context: RuntimeContext) -> TaskService:
@@ -49,7 +50,9 @@ def _tasks(args: argparse.Namespace, context: RuntimeContext, store: Store) -> i
             )
         else:
             for row in rows:
-                print(f"{row['name']}\t{row['schedule']}\t{row['enabled']}")
+                style.console().print(
+                    style.info(f"{row['name']}\t{row['schedule']}\t{row['enabled']}")
+                )
         return 0
     if action in {"show", "logs", "cancel", "retry"}:
         identifier = str(args.id)
@@ -100,7 +103,7 @@ def _schedule(args: argparse.Namespace, context: RuntimeContext, store: Store) -
         schedule = f'{declaration.schedule.kind}("{declaration.schedule.value}")'
         policy = CapabilitySet.from_mapping(program.pragmas[0].args if program.pragmas else {})
         service.register(name, path, schedule, policy)
-        print(f"registered: {name}")
+        style.print_ok(f"registered: {name}")
         return 0
     if action in {"remove", "enable", "disable"}:
         name = str(args.name)

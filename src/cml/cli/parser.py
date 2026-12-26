@@ -38,7 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
 
-    ask = subparsers.add_parser("ask", help="ask a model one question")
+    ask = subparsers.add_parser(
+        "ask", help='ask a model one question; example: cml ask "hello"'
+    )
     ask.add_argument("prompt")
     ask.add_argument("--model")
     ask.add_argument("--system")
@@ -48,19 +50,21 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--json-schema", metavar="FILE")
     ask.add_argument("--quiet", action="store_true", default=argparse.SUPPRESS)
 
-    chat = subparsers.add_parser("chat", help="interactive terminal chat")
+    chat = subparsers.add_parser("chat", help="interactive terminal chat; example: cml chat")
     chat.add_argument("--model")
 
-    run = subparsers.add_parser("run", help="run a CM script in a sandbox")
+    run = subparsers.add_parser(
+        "run", help="run a CM script in a sandbox; example: cml run task.cm"
+    )
     run.add_argument("path")
     run.add_argument("--arg", action="append", default=[], metavar="K=V")
     run.add_argument("--strict-sandbox", action="store_true", default=argparse.SUPPRESS)
     run.add_argument("--timeout", type=float)
     run.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
 
-    subparsers.add_parser("repl", help="CM read-eval-print loop")
+    subparsers.add_parser("repl", help="CM read-eval-print loop; example: cml repl")
 
-    tasks = subparsers.add_parser("tasks", help="task and run management")
+    tasks = subparsers.add_parser("tasks", help="task and run management; example: cml tasks list")
     task_actions = tasks.add_subparsers(dest="action")
     task_list = task_actions.add_parser("list")
     task_list.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
@@ -68,7 +72,9 @@ def build_parser() -> argparse.ArgumentParser:
         child = task_actions.add_parser(action)
         child.add_argument("id")
 
-    schedule = subparsers.add_parser("schedule", help="schedule management")
+    schedule = subparsers.add_parser(
+        "schedule", help="schedule management; example: cml schedule list"
+    )
     schedule_actions = schedule.add_subparsers(dest="action")
     schedule_actions.add_parser("list")
     add = schedule_actions.add_parser("add")
@@ -77,18 +83,24 @@ def build_parser() -> argparse.ArgumentParser:
         child = schedule_actions.add_parser(action)
         child.add_argument("name")
 
-    daemon = subparsers.add_parser("daemon", help="run scheduler and supervisor")
+    daemon = subparsers.add_parser(
+        "daemon", help="run scheduler and supervisor; example: cml daemon"
+    )
     daemon.add_argument("--detach", action="store_true")
 
-    service = subparsers.add_parser("service", help="manage the user service unit")
+    service = subparsers.add_parser(
+        "service", help="manage the user service unit; example: cml service install"
+    )
     service_actions = service.add_subparsers(dest="action")
     service_actions.add_parser("install")
     service_actions.add_parser("uninstall")
 
-    models = subparsers.add_parser("models", help="list installed models")
-    pull = subparsers.add_parser("pull", help="download a model")
+    models = subparsers.add_parser("models", help="list installed models; example: cml models")
+    pull = subparsers.add_parser("pull", help="download a model; example: cml pull qwen3:1.7b")
     pull.add_argument("model")
-    model = subparsers.add_parser("model", help="model registry operations")
+    model = subparsers.add_parser(
+        "model", help="model registry operations; example: cml model list"
+    )
     model_actions = model.add_subparsers(dest="action")
     show = model_actions.add_parser("show")
     show.add_argument("name")
@@ -107,11 +119,13 @@ def build_parser() -> argparse.ArgumentParser:
     registry_copy = registry_actions.add_parser("copy")
     registry_copy.add_argument("source")
     registry_copy.add_argument("destination")
-    rm = subparsers.add_parser("rm", help="delete a model")
+    rm = subparsers.add_parser("rm", help="delete a model; example: cml rm old-model")
     rm.add_argument("model")
-    subparsers.add_parser("ps", help="list loaded models")
+    subparsers.add_parser("ps", help="list loaded models; example: cml ps")
 
-    browser = subparsers.add_parser("browser", help="browser detection and CDP tools")
+    browser = subparsers.add_parser(
+        "browser", help="(experimental) browser detection; example: cml browser status"
+    )
     browser_actions = browser.add_subparsers(dest="action")
     browser_actions.add_parser("install")
     browser_actions.add_parser("status")
@@ -121,41 +135,51 @@ def build_parser() -> argparse.ArgumentParser:
     screenshot.add_argument("url")
     screenshot.add_argument("path")
 
-    sandbox = subparsers.add_parser("sandbox", help="run a command under policy")
+    sandbox = subparsers.add_parser(
+        "sandbox", help="run a command under policy; example: cml sandbox -- ls"
+    )
     sandbox.add_argument("--read", action="append", default=[], metavar="DIR")
     sandbox.add_argument("--write", action="append", default=[], metavar="DIR")
     sandbox.add_argument("--net", action="store_true")
     sandbox.add_argument("--exec", action="store_true")
     sandbox.add_argument("argv", nargs=argparse.REMAINDER)
 
-    experiments = subparsers.add_parser("experiments", help="feature flags")
+    experiments = subparsers.add_parser(
+        "experiments", help="feature flags; example: cml experiments list"
+    )
     experiment_actions = experiments.add_subparsers(dest="action")
     experiment_actions.add_parser("list")
     for action in ("enable", "disable"):
         child = experiment_actions.add_parser(action)
         child.add_argument("name")
 
-    serve = subparsers.add_parser("serve", help="run the loopback API")
+    serve = subparsers.add_parser(
+        "serve", help="(experimental) loopback API; example: cml serve"
+    )
     serve.add_argument("--port", type=int)
     serve.add_argument("--socket", metavar="PATH")
 
-    doctor = subparsers.add_parser("doctor", help="show environment diagnostics")
+    doctor = subparsers.add_parser(
+        "doctor", help="show environment diagnostics; example: cml doctor"
+    )
     doctor.add_argument("--perf", action="store_true")
     doctor.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
 
-    bench = subparsers.add_parser("bench", help="measure model latency")
+    bench = subparsers.add_parser("bench", help="measure model latency; example: cml bench --n 3")
     bench.add_argument("--model")
     bench.add_argument("--prompt")
     bench.add_argument("--n", type=int, dest="count")
 
-    config = subparsers.add_parser("config", help="show or edit configuration")
+    config = subparsers.add_parser(
+        "config", help="show or edit configuration; example: cml config show"
+    )
     config_actions = config.add_subparsers(dest="action")
     config_actions.add_parser("path")
     config_actions.add_parser("show")
     config_actions.add_parser("edit")
 
-    subparsers.add_parser("status", help="show system metrics")
-    subparsers.add_parser("temp", help="show CPU temperature")
+    subparsers.add_parser("status", help="show system metrics; example: cml status")
+    subparsers.add_parser("temp", help="show CPU temperature; example: cml temp")
     return parser
 
 

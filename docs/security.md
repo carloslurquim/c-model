@@ -34,3 +34,6 @@ Capability denial is always `CM-E401` through `CM-E406`. It is never masked by
 a sandbox status. Audit events record script hash, capability decisions,
 timestamps, enforcement status, and error codes. Secret values are not logged
 by default.
+
+`CML-E010` reports a feature gated behind an experiment flag. It exits 3.
+`CM-E702` remains reserved for sandbox policy rejection in strict mode.
