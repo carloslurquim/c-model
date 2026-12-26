@@ -155,7 +155,7 @@ def measure_first_token() -> float:
             [
                 sys.executable,
                 "-m",
-                "cml",
+                "cmodel",
                 "--config",
                 str(config),
                 "ask",
@@ -195,7 +195,7 @@ def measure_pull_rate() -> float:
             [
                 sys.executable,
                 "-m",
-                "cml",
+                "cmodel",
                 "--config",
                 str(config),
                 "pull",
@@ -262,7 +262,7 @@ def _zip_size_mb(path: Path) -> float:
 
 def _bundle_excludes_dev_modules() -> bool:
     """Check that dev-only packages are absent from the built archive."""
-    spec = (ROOT / "cmodel.spec").read_text(encoding="utf-8")
+    spec = (ROOT / "cml.spec").read_text(encoding="utf-8")
     return all(name in spec for name in ("mypy", "pytest", "ruff", "playwright"))
 
 
