@@ -23,9 +23,11 @@ denies filesystem access outside the declared roots even when a script calls
 
 ## Enforcement states
 
-Network hostname allowlists are interpreter-level only and are rejected in
-runner mode because Landlock cannot enforce hostnames or DNS resolution.
-Denied TCP is kernel-enforced where the host supports Landlock network rules.
+Network hostname allowlists are interpreter-level only and are rejected during
+static runner analysis with CML-CFG-003 because Landlock cannot enforce
+hostnames or DNS resolution. An empty `net=[]` declaration denies TCP through
+kernel rules; `net=True` leaves TCP unrestricted. Unsupported or failed
+network restrictions are reported as degraded and fail closed in runner mode.
 `PR_SET_NO_NEW_PRIVS` is set before Landlock or seccomp. Failure is fatal with
 CM-E704.
 
@@ -48,7 +50,8 @@ transaction, so two schedulers cannot both execute the same task.
 | Disabled by config | `landlock: disabled` | Python runner fails closed with CM-E702 |
 | ABI unavailable | `landlock: unavailable` | Python runner fails closed with CM-E702 |
 | Ruleset or rules rejected | `landlock: degraded` with errno | Python runner fails closed with CM-E702 |
-| Rules accepted | `landlock: active abi N` | Kernel FS/TCP rules active |
+| Rules accepted | `landlock: active abi N` | Kernel FS rules active; TCP state in `network` |
+| Network restriction unsupported | `landlock: degraded` | Runner fails closed with CM-E702 |
 | Strict mode with degradation | CM-E702 | Fail closed before script work |
 | Strict mode with disabled config | CM-E701 | Fail closed before script work |
 

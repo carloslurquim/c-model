@@ -11,7 +11,7 @@ local automation on the same machine, not as a public service.
 | `POST /v1/ask` with `stream: true` | Placeholder | Returns `data: {"delta":"ok"}` and `[DONE]`; it does not call Ollama. |
 | `POST /v1/ask` with `stream: false` | Unavailable | Returns 501 and `CML-API-501`. |
 | `GET /v1/models` | Placeholder | Returns an empty list, not installed models. |
-| `GET /v1/tasks*` | Placeholder | Returns an empty list, not stored tasks. |
+| `GET /v1/tasks` | Placeholder | Returns an empty list, not stored tasks. |
 
 Do not use the API for model answers, model discovery, or task automation yet.
 
@@ -123,8 +123,8 @@ placeholder. Non-streaming requests return:
 
 ### `GET /v1/tasks`
 
-`GET /v1/tasks` and paths starting with `/v1/tasks` return
-`{"ok":true,"tasks":[]}`. No task data is loaded.
+Only the exact path `GET /v1/tasks` returns `{"ok":true,"tasks":[]}`.
+Prefixed paths such as `/v1/tasks-extra` return 404. No task data is loaded.
 
 ## UNIX socket
 
@@ -143,7 +143,7 @@ curl --unix-socket /tmp/cml-api.sock \
 - Do not log or paste the bearer token.
 - The API does not implement rate limiting or per-route authorization.
 - Hostname-level access control is not implemented.
-- Trait of trust: clients able to read the token can use every implemented route.
+- Trust boundary: clients able to read the token can use every implemented route.
 - Experimental placeholder responses must not be treated as model or task data.
 
 ## Known limitations
@@ -151,8 +151,7 @@ curl --unix-socket /tmp/cml-api.sock \
 - No non-streaming `ask` implementation.
 - No real model or task integration.
 - No CORS, request IDs, retries, version negotiation, or incremental SSE.
-- `target.startswith("/v1/tasks")` also accepts unrelated suffixes such as
-  `/v1/tasks-extra`; this behavior is preserved until the API is redesigned.
+- Routes are matched exactly; unrelated suffixes return 404.
 
 See [Troubleshooting](troubleshooting.md) for the experiment flags and
 [Configuration](config.md) for environment and TOML precedence.

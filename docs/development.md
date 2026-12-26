@@ -12,7 +12,8 @@ uv run mypy --strict
 ./scripts/build.sh
 ```
 
-Run TUI archive tests separately when Textual is available:
+The manual TUI flow is an experimental-file test, not part of CI. Run it
+separately when Textual is available:
 
 ```sh
 PYTHONPATH=. uv run --with textual --with pytest-asyncio \

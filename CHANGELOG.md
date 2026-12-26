@@ -74,7 +74,7 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 - CLI styling uses a blue palette while preserving semantic status colors and no-color behavior.
 - Public documentation is consolidated; internal release state and duplicate performance notes are removed.
-- Documentation links are validated with a Python build script.
+- Documentation links are kept relative; no dedicated link checker is configured.
 - CI produces privacy-safe build metrics SVG artifacts; releases include the SVG.
 - Synthetic performance estimator documents approximate target scaling without host details.
 
@@ -218,7 +218,13 @@ Initial public release.
 - Store API tokens with 0600 permissions and compare bearer tokens in constant time.
 - Record degraded Landlock enforcement in audit events.
 
-[Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/carloslurquim/c-model/compare/v0.2.3...v0.3.0
+[0.2.3]: https://github.com/carloslurquim/c-model/compare/v0.2.2...v0.2.3
+[0.2.2]: https://github.com/carloslurquim/c-model/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/carloslurquim/c-model/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/carloslurquim/c-model/compare/v0.1.3...v0.2.0
+[0.1.3]: https://github.com/carloslurquim/c-model/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/carloslurquim/c-model/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/carloslurquim/c-model/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/carloslurquim/c-model/compare/initial...v0.1.0

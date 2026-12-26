@@ -2,8 +2,9 @@
 
 C-Model reads defaults, then a TOML file, then `CML_*` environment variables,
 then `CMODEL_*` environment variables, and finally CLI flags. `cml config path`
-prints the active file and `cml config show` prints the defaults. Read-only
-config commands do not create files.
+prints the active file, `cml config show` prints the defaults, and
+`cml config edit` opens the active file in `$EDITOR`. The `path` and `show`
+actions do not create files; `edit` changes persistent configuration.
 
 Minimal example:
 
@@ -71,5 +72,5 @@ environment, TOML, then default. Python scripts run by `cml run` and the
 scheduler always require active Landlock enforcement.
 
 The `agent_loop`, `python_plugins`, `remote_tools`, `browser`, `jobs`, and `api`
-experiment flags are off by default. Edit the file printed by `cml config path`
-to change persistent settings; the CLI provides read-only `config` actions.
+experiment flags are off by default. Use `cml config edit` to change persistent
+settings, or edit the file printed by `cml config path`.

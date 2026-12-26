@@ -7,7 +7,8 @@ basic host diagnostics.
 
 - `cml pull qwen3:1.7b` installs the default model when it is missing.
 - Browser commands are experimental. Set `[experiments] browser = true`.
-- `jobs.spawn` is experimental and sequential. Set `[experiments] jobs = true`.
+- `jobs.spawn` is experimental, sequential, requires `exec`, and is blocked in
+  runner mode. Set `[experiments] jobs = true` for library use.
 - `cml serve` is experimental. Set `[experiments] api = true` and
   `[api] enabled = true`; see [API](api.md) for its placeholder endpoints.
 - Reduce `core.num_ctx` when the first token is slow.

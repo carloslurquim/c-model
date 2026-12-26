@@ -66,8 +66,8 @@ llm.pull(model: str) -> None
 llm.show(model: str) -> dict[str, object]
 net.get(url: str, *, headers=None, timeout_s=None) -> str
 net.post_json(url: str, payload: dict[str, object], *, headers=None, timeout_s=None) -> dict[str, object]
-sys.cpu_percent(interval_s: float | None = None) -> float
-sys.memory_percent() -> float
+sys.cpu_percent(interval_s: float | None = None) -> float | None
+sys.memory_percent() -> float | None
 sys.exec(argv: list[str], *, timeout_s=None) -> int
 store.get(key: str) -> object | None
 store.set(key: str, value: object) -> None
@@ -91,7 +91,12 @@ Chat.stream(prompt: str) -> Iterator[str]
 Ollama defaults are `qwen3:1.7b`, `think=False`, `keep_alive="30m"`,
 `num_predict=250`, `num_ctx=4096`, and `temperature=0.3`. Arguments,
 configuration, and `CMODEL_*` variables override them. Jobs are sequential
-and experimental; no parallel execution is implied.
+and experimental; no parallel execution is implied. It checks `exec`, requires
+`[experiments] jobs = true`, runs through the supervised runner path, and is
+blocked in runner mode.
+
+Telemetry calls return `None` when host counters are unreadable, such as
+`/proc` under active Landlock restrictions.
 
 ## Errors
 
