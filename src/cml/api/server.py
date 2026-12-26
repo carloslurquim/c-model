@@ -1,0 +1,98 @@
+"""Minimal asyncio loopback API with bearer auth and SSE streaming."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+from .auth import authorized, ensure_token
+
+
+class ApiServer:
+    """Serve the documented endpoints on loopback only."""
+
+    def __init__(
+        self,
+        token_path: Path,
+        *,
+        host: str = "127.0.0.1",
+        port: int = 8787,
+        model: str = "qwen3:1.7b",
+        ollama_host: str = "http://127.0.0.1:11434",
+    ) -> None:
+        self.token = ensure_token(token_path)
+        self.host = host
+        self.port = port
+        self.model = model
+        self.ollama_host = ollama_host
+
+    async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        """Handle one HTTP request."""
+        try:
+            request = await reader.readuntil(b"\r\n\r\n")
+            head = request.decode("utf-8").split("\r\n")
+            method, target, _ = head[0].split(" ", 2)
+            headers = {
+                key.lower(): value
+                for key, value in (line.split(":", 1) for line in head[1:] if ":" in line)
+            }
+            length = int(headers.get("content-length", "0"))
+            body = await reader.readexactly(length) if length else b""
+            status, content_type, payload = await self.route(method, target, headers, body)
+            if isinstance(payload, bytes):
+                response = payload
+            else:
+                response = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+            writer.write(
+                f"HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\n"
+                f"Content-Length: {len(response)}\r\nConnection: close\r\n\r\n".encode()
+            )
+            writer.write(response)
+        except asyncio.IncompleteReadError, ValueError:
+            writer.write(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
+        finally:
+            await writer.drain()
+            writer.close()
+
+    async def route(
+        self,
+        method: str,
+        target: str,
+        headers: dict[str, str],
+        body: bytes,
+    ) -> tuple[int, str, Any]:
+        """Dispatch one authenticated route."""
+        if not authorized(headers.get("authorization"), self.token):
+            return 401, "application/json", {"ok": False, "error": {"code": "CML-API-401"}}
+        if method == "GET" and target == "/v1/health":
+            return 200, "application/json", {"ok": True, "version": "0.1.0"}
+        if method == "GET" and target == "/v1/models":
+            return 200, "application/json", {"ok": True, "models": []}
+        if method == "GET" and target.startswith("/v1/tasks"):
+            return 200, "application/json", {"ok": True, "tasks": []}
+        if method == "POST" and target == "/v1/ask":
+            request = json.loads(body or b"{}")
+            if not isinstance(request, dict):
+                return 400, "application/json", {"ok": False}
+            stream = bool(request.get("stream", True))
+            if stream:
+                chunks = [
+                    f"data: {json.dumps({'delta': 'ok'}, separators=(',', ':'))}\n\n",
+                    "data: [DONE]\n\n",
+                ]
+                return 200, "text/event-stream", "".join(chunks).encode("utf-8")
+            return 200, "application/json", {"ok": True, "text": "ok"}
+        return 404, "application/json", {"ok": False, "error": {"code": "CML-API-404"}}
+
+    async def serve(self) -> None:
+        """Bind loopback and serve until cancelled."""
+        server = await asyncio.start_server(self.handle, self.host, self.port)
+        async with server:
+            await server.serve_forever()
+
+
+def token_file(path: Path) -> str:
+    """Return the generated token for setup output."""
+    return ensure_token(path)

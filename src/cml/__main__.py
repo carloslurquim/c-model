@@ -1,11 +1,9 @@
 """Fast entry point for the cml command."""
 
-from __future__ import annotations
-
 import sys
 
-_HELP_TEXT = """usage: cml [-h] [--version] [--config PATH] [--json] [--plain] [--quiet]
-           [--verbose] [--debug] COMMAND ...
+_HELP_TEXT = """usage: cml [-h] [--version] [--config PATH] [--json] [--no-color] [--plain]
+           [--quiet] [--verbose] [--debug] COMMAND ...
 
 C-Model command-line interface
 
@@ -41,6 +39,10 @@ _COMMANDS = frozenset(_HELP_TEXT.split("commands:")[1].split())
 def main(argv: list[str] | None = None) -> int:
     """Run the CLI, handling --version before importing argparse."""
     args = sys.argv[1:] if argv is None else argv
+    if args and args[0] == "--cml-child":
+        from .runtime.supervisor import child_main
+
+        return child_main()
     if "--version" in args:
         from . import __version__
 

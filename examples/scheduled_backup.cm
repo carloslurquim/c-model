@@ -1,0 +1,15 @@
+@cap(fs_read=["./data"], fs_write=["./out"])
+
+task copy_file(name: str) -> str {
+  let text: str = fs.read_text("./data/" + name)
+  fs.write_text("./out/" + name, text)
+  return name
+}
+
+flow backup {
+  let first: str = jobs.spawn("copy_file", ["a.txt"])
+  let second: str = jobs.spawn("copy_file", ["b.txt"])
+  jobs.gather([first, second])
+}
+
+schedule backup_hourly = every("1h") -> backup

@@ -1,0 +1,126 @@
+{
+  "bundle_composition_mb": {
+    "cml-bin": 9.5,
+    "libcrypto": 6.7,
+    "libpython": 8.7,
+    "other": 9.8,
+    "pydantic_core": 5.1
+  },
+  "gates": [
+    {
+      "actual": 38.1,
+      "budget": 30.0,
+      "higher_is_better": false,
+      "limit": 36.0,
+      "name": "--version source",
+      "pass": false
+    },
+    {
+      "actual": 50.0,
+      "budget": 60.0,
+      "higher_is_better": false,
+      "limit": 72.0,
+      "name": "--help source",
+      "pass": true
+    },
+    {
+      "actual": 42.6,
+      "budget": 350.0,
+      "higher_is_better": false,
+      "limit": 420.0,
+      "name": "ask pre-HTTP source",
+      "pass": true
+    },
+    {
+      "actual": 122.9,
+      "budget": 500.0,
+      "higher_is_better": false,
+      "limit": 600.0,
+      "name": "first token source",
+      "pass": true
+    },
+    {
+      "actual": 17.2,
+      "budget": 30.0,
+      "higher_is_better": true,
+      "limit": 36.0,
+      "name": "pull updates/s",
+      "pass": false
+    },
+    {
+      "actual": 102.1,
+      "budget": 80.0,
+      "higher_is_better": false,
+      "limit": 96.0,
+      "name": "spawn",
+      "pass": false
+    },
+    {
+      "actual": 5.2,
+      "budget": 5.0,
+      "higher_is_better": false,
+      "limit": 6.0,
+      "name": "parse+check",
+      "pass": true
+    },
+    {
+      "actual": 226.9,
+      "budget": 400.0,
+      "higher_is_better": false,
+      "limit": 480.0,
+      "name": "TUI frame",
+      "pass": true
+    },
+    {
+      "actual": 7.9,
+      "budget": 30.0,
+      "higher_is_better": false,
+      "limit": 36.0,
+      "name": "--version bundle",
+      "pass": true
+    },
+    {
+      "actual": 87.2,
+      "budget": 120.0,
+      "higher_is_better": false,
+      "limit": 144.0,
+      "name": "status bundle",
+      "pass": true
+    },
+    {
+      "actual": 39.7,
+      "budget": 50.0,
+      "higher_is_better": false,
+      "limit": 60.0,
+      "name": "bundle dir MB",
+      "pass": true
+    },
+    {
+      "actual": 21.2,
+      "budget": 20.0,
+      "higher_is_better": false,
+      "limit": 24.0,
+      "name": "bundle zip MB",
+      "pass": true
+    }
+  ],
+  "host": {
+    "cores": 8,
+    "kernel": "7.2.15+kali-amd64",
+    "ram_gb": 16.1
+  },
+  "idle": true,
+  "idle_threshold_load1": 4.0,
+  "loadavg": {
+    "after": {
+      "load1": 4.14
+    },
+    "before": {
+      "load1": 3.97,
+      "load15": 2.62,
+      "load5": 3.03
+    }
+  },
+  "slack": 1.2,
+  "timestamp_utc": "2026-12-26T01:17:16.197123+00:00"
+}

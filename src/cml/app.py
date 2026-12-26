@@ -20,10 +20,12 @@ class RuntimeContext:
     paths: Paths
 
 
-def build_context(args: Namespace, env: Mapping[str, str] | None = None) -> RuntimeContext:
+def build_context(
+    args: Namespace, env: Mapping[str, str] | None = None, *, create_config: bool = True
+) -> RuntimeContext:
     """Build the context from CLI flags, configuration, and environment."""
     environment = os.environ if env is None else env
     config_arg = getattr(args, "config", None)
     config_path = Path(config_arg) if config_arg else None
-    config = load_config(config_path, environment)
+    config = load_config(config_path, environment, create=create_config)
     return RuntimeContext(config, resolve_config_paths(config, environment))

@@ -22,6 +22,28 @@ LLM_EXIT_CODES: dict[ErrorCode, int] = {
     "CML-LLM-004": EXIT_RUNTIME,
 }
 
+CM_EXIT_CODES: dict[ErrorCode, int] = {
+    "CM-E401": EXIT_PERMISSION,
+    "CM-E402": EXIT_PERMISSION,
+    "CM-E403": EXIT_PERMISSION,
+    "CM-E404": EXIT_PERMISSION,
+    "CM-E405": EXIT_PERMISSION,
+    "CM-E406": EXIT_PERMISSION,
+    "CM-E501": EXIT_RUNTIME,
+    "CM-E502": EXIT_RUNTIME,
+    "CM-E503": EXIT_RUNTIME,
+    "CM-E504": EXIT_RUNTIME,
+    "CM-E505": EXIT_RUNTIME,
+    "CM-E601": EXIT_LIMIT,
+    "CM-E602": EXIT_LIMIT,
+    "CM-E603": EXIT_LIMIT,
+    "CM-E604": EXIT_LIMIT,
+    "CM-E605": EXIT_LIMIT,
+    "CM-E701": EXIT_ENVIRONMENT,
+    "CM-E702": EXIT_ENVIRONMENT,
+    "CM-E703": EXIT_RUNTIME,
+}
+
 
 @dataclass(frozen=True, slots=True)
 class SourceLocation:
@@ -79,3 +101,25 @@ class LlmError(CmlError):
 
     def __init__(self, code: ErrorCode, message: str) -> None:
         super().__init__(code, message, exit_code=LLM_EXIT_CODES[code])
+
+
+class CmError(CmlError):
+    """A CM lexical, type, capability, runtime, limit, or sandbox error."""
+
+    def __init__(
+        self,
+        code: ErrorCode,
+        message: str,
+        *,
+        location: SourceLocation | None = None,
+        note: str | None = None,
+        exit_code: int | None = None,
+    ) -> None:
+        mapped = CM_EXIT_CODES.get(code, EXIT_RUNTIME)
+        super().__init__(
+            code,
+            message,
+            exit_code=mapped if exit_code is None else exit_code,
+            location=location,
+            note=note,
+        )

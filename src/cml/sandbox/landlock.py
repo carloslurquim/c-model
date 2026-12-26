@@ -1,0 +1,286 @@
+"""Landlock syscall wrapper with ABI-aware filesystem and network rules."""
+
+from __future__ import annotations
+
+import ctypes
+import os
+import sys
+import sysconfig
+from collections.abc import Sequence
+from ctypes import c_int, c_long, c_size_t, c_uint16, c_uint64, c_void_p
+from pathlib import Path
+from typing import Any
+
+from ..errors import CmError
+from .linux import landlock_abi
+from .policy import CapabilitySet, _roots
+from .seccomp import apply as apply_seccomp
+
+_CREATE = 444
+_ADD_RULE = 445
+_RESTRICT = 446
+_PATH_BENEATH = 1
+_NET_PORT = 2
+
+_EXECUTE = 1 << 0
+_WRITE_FILE = 1 << 1
+_READ_FILE = 1 << 2
+_READ_DIR = 1 << 3
+_REMOVE_DIR = 1 << 4
+_REMOVE_FILE = 1 << 5
+_MAKE_CHAR = 1 << 6
+_MAKE_DIR = 1 << 7
+_MAKE_REG = 1 << 8
+_MAKE_SOCK = 1 << 9
+_MAKE_FIFO = 1 << 10
+_MAKE_BLK = 1 << 11
+_MAKE_SYM = 1 << 12
+_REFER = 1 << 13
+_TRUNCATE = 1 << 14
+_IOCTL_DEV = 1 << 15
+_RESOLVE_UNIX = 1 << 16
+_BIND_TCP = 1 << 0
+_CONNECT_TCP = 1 << 1
+
+_FS_MASKS = {
+    1: 0xFFF,
+    2: 0xFFF | _REFER,
+    3: 0xFFF | _REFER | _TRUNCATE,
+    4: 0xFFF | _REFER | _TRUNCATE | _IOCTL_DEV,
+}
+_FS_MASKS[6] = _FS_MASKS[4] | _RESOLVE_UNIX
+_READ_ACCESS = _EXECUTE | _READ_FILE | _READ_DIR
+_TRAVERSE_ACCESS = _EXECUTE | _READ_DIR
+_WRITE_ACCESS = (
+    _WRITE_FILE
+    | _REMOVE_DIR
+    | _REMOVE_FILE
+    | _MAKE_CHAR
+    | _MAKE_DIR
+    | _MAKE_REG
+    | _MAKE_SOCK
+    | _MAKE_FIFO
+    | _MAKE_BLK
+    | _TRUNCATE
+    | _REFER
+    | _MAKE_SYM
+    | _TRAVERSE_ACCESS
+)
+_EXEC_ACCESS = _EXECUTE | _READ_FILE | _READ_DIR
+
+
+class _RulesetAttr(ctypes.Structure):
+    """Landlock ruleset attributes for ABI 4 and newer."""
+
+    _fields_ = [
+        ("handled_access_fs", c_uint64),
+        ("handled_access_net", c_uint64),
+        ("scoped", c_uint64),
+        ("quiet_access_fs", c_uint64),
+        ("quiet_access_net", c_uint64),
+        ("quiet_scoped", c_uint64),
+    ]
+
+
+class _RulesetAttrFs(ctypes.Structure):
+    """Landlock ruleset attributes for ABIs without network rules."""
+
+    _fields_ = [("handled_access_fs", c_uint64)]
+
+
+class _PathBeneathAttr(ctypes.Structure):
+    """A Landlock path-beneath rule."""
+
+    _pack_ = 1
+    _layout_ = "ms"
+    _fields_ = [("allowed_access", c_uint64), ("parent_fd", c_int)]
+
+
+class _NetPortAttr(ctypes.Structure):
+    """A Landlock TCP port rule."""
+
+    _fields_ = [("allowed_access", c_uint64), ("port", c_uint16)]
+
+
+def _syscall(number: int, *args: Any) -> int:
+    """Invoke a raw Linux syscall and return a negative errno on failure."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    syscall = libc.syscall
+    syscall.restype = c_long
+    syscall.argtypes = (c_long, c_void_p, c_size_t, c_int)
+    if number == _ADD_RULE:
+        syscall.argtypes = (c_long, c_int, c_int, c_void_p, c_size_t)
+    elif number == _RESTRICT:
+        syscall.argtypes = (c_long, c_int)
+    return int(syscall(number, *args))
+
+
+def _runtime_roots() -> tuple[Path, ...]:
+    """Return directories holding the interpreter and its standard library."""
+    candidates: set[Path] = set()
+    names = ("stdlib", "platstdlib", "purelib", "platlib", "scripts", "data")
+    paths = sysconfig.get_paths()
+    for name in names:
+        value = paths.get(name)
+        if isinstance(value, str):
+            candidates.add(Path(value))
+    for value in (sys.prefix, sys.base_prefix, getattr(sys, "_MEIPASS", None)):
+        if isinstance(value, str):
+            candidates.add(Path(value))
+    candidates.add(Path(sys.executable).parent)
+    roots = {path.resolve(strict=False) for path in candidates if path.exists()}
+    return tuple(sorted(roots))
+
+
+def _write_roots(policy: CapabilitySet, script_dir: Path) -> tuple[Path, ...]:
+    """Create declared write roots before restrictions are applied."""
+    paths: set[Path] = set()
+    for root in _roots(policy.fs_write, script_dir):
+        root.mkdir(parents=True, exist_ok=True)
+        paths.add(root)
+    return tuple(sorted(paths))
+
+
+def _add_path(ruleset_fd: int, path: Path, access: int, handled: int) -> bool:
+    """Add one path rule, returning True on success."""
+    allowed = access & handled
+    if allowed == 0 or not path.exists():
+        return False
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        attr = _PathBeneathAttr(allowed, fd)
+        return (
+            _syscall(_ADD_RULE, ruleset_fd, _PATH_BENEATH, ctypes.byref(attr), ctypes.sizeof(attr))
+            >= 0
+        )
+    finally:
+        os.close(fd)
+
+
+def _host_paths(extra_exec: Sequence[Path]) -> tuple[Path, ...]:
+    """Return parent directories for executables that must remain runnable."""
+    paths: set[Path] = set()
+    for path in extra_exec:
+        candidate = path if path.is_dir() else path.parent
+        if candidate.exists():
+            paths.add(candidate.resolve(strict=False))
+    return tuple(sorted(paths))
+
+
+def _ruleset_attr_size(abi: int) -> int:
+    """Return the kernel structure size for the detected ABI."""
+    if abi >= 10:
+        return 48
+    if abi >= 4:
+        return 16
+    return 8
+
+
+def probe_rules() -> dict[str, Any]:
+    """Probe ruleset creation and a path rule without restricting the caller."""
+    abi = landlock_abi()
+    result: dict[str, Any] = {"abi": abi, "status": "unavailable", "reason": "no abi"}
+    if abi is None or abi < 1:
+        return result
+    handled = _FS_MASKS.get(abi, _FS_MASKS[6] if abi >= 6 else _FS_MASKS[1])
+    attr: Any = _RulesetAttr(handled, 0) if abi >= 4 else _RulesetAttrFs(handled)
+    ruleset_fd = _syscall(_CREATE, ctypes.byref(attr), _ruleset_attr_size(abi), 0)
+    if ruleset_fd < 0:
+        result["reason"] = f"create errno {-ruleset_fd}"
+        return result
+    try:
+        if _add_path(ruleset_fd, Path.cwd(), _TRAVERSE_ACCESS, handled):
+            result.update(status="active", reason="ok")
+        else:
+            result["reason"] = "EINVAL"
+    finally:
+        os.close(ruleset_fd)
+    return result
+
+
+def _fail(status: dict[str, Any], message: str, *, strict: bool) -> dict[str, Any]:
+    """Raise in strict mode and otherwise return a degraded status."""
+    if strict:
+        raise CmError("CM-E701", message)
+    status["degraded"] = True
+    return status
+
+
+def apply(
+    policy: CapabilitySet,
+    *,
+    script_dir: Path,
+    cwd: Path,
+    strict: bool = False,
+    mode: str = "auto",
+    extra_exec: Sequence[Path] = (),
+) -> dict[str, Any]:
+    """Restrict the current process and return the enforcement status."""
+    abi = landlock_abi()
+    status: dict[str, Any] = {"landlock_abi": abi, "mode": mode, "degraded": False}
+    if mode == "off":
+        return _fail(status, "landlock disabled by configuration", strict=strict)
+    if abi is None or abi < 1:
+        status["landlock"] = "unavailable"
+        if not policy.net and policy.exec:
+            raise CmError("CM-E701", "cannot guarantee no-network with exec")
+        if apply_seccomp() == "active":
+            status["seccomp"] = "active"
+        return _fail(status, "landlock unavailable", strict=strict)
+    if mode == "required" and abi < 4 and not policy.net:
+        status["landlock"] = f"abi {abi}"
+        if apply_seccomp() != "active":
+            if policy.exec:
+                raise CmError("CM-E701", "cannot guarantee no-network with exec")
+            return _fail(status, "network rules require Landlock ABI 4", strict=strict)
+
+    handled = _FS_MASKS.get(abi, _FS_MASKS[6] if abi >= 6 else _FS_MASKS[1])
+    handled_net = 0
+    if not policy.net and abi >= 4:
+        handled_net = _BIND_TCP | _CONNECT_TCP
+    if isinstance(policy.net, tuple) and abi >= 4:
+        status["net_host_filter"] = "interpreter"
+        status["degraded"] = True
+    attr: Any = _RulesetAttr(handled, handled_net) if abi >= 4 else _RulesetAttrFs(handled)
+    ruleset_fd = _syscall(_CREATE, ctypes.byref(attr), _ruleset_attr_size(abi), 0)
+    if ruleset_fd < 0:
+        raise CmError("CM-E702", f"landlock ruleset rejected: errno {-ruleset_fd}")
+    try:
+        read_roots = set(_roots(policy.fs_read, script_dir))
+        write_roots = set(_write_roots(policy, script_dir))
+        exec_roots = set(_host_paths(extra_exec))
+        rule_paths: dict[Path, int] = {}
+        for root in _runtime_roots():
+            rule_paths[root] = rule_paths.get(root, 0) | _READ_ACCESS
+        for root in read_roots:
+            rule_paths[root] = rule_paths.get(root, 0) | _READ_ACCESS
+        for root in write_roots:
+            rule_paths[root] = rule_paths.get(root, 0) | _WRITE_ACCESS
+        for root in exec_roots:
+            rule_paths[root] = rule_paths.get(root, 0) | _EXEC_ACCESS
+        for root in (script_dir.resolve(strict=False), cwd.resolve(strict=False)):
+            rule_paths[root] = rule_paths.get(root, 0) | _TRAVERSE_ACCESS
+        added = 0
+        for path, access in rule_paths.items():
+            added += int(_add_path(ruleset_fd, path, access, handled))
+        if not policy.net and abi >= 4:
+            net_attr = _NetPortAttr(_BIND_TCP | _CONNECT_TCP, 0)
+            _syscall(
+                _ADD_RULE,
+                ruleset_fd,
+                _NET_PORT,
+                ctypes.byref(net_attr),
+                ctypes.sizeof(net_attr),
+            )
+        status["rules"] = added
+        if added == 0:
+            status["landlock"] = f"abi {abi} rules rejected"
+            return _fail(status, "landlock rules rejected by kernel", strict=strict)
+        if _syscall(_RESTRICT, ruleset_fd, 0) < 0:
+            raise CmError("CM-E702", "landlock restrict failed")
+    finally:
+        os.close(ruleset_fd)
+    seccomp_status = apply_seccomp()
+    status["seccomp"] = seccomp_status
+    status["landlock"] = f"active abi {abi}"
+    return status

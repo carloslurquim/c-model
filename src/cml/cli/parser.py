@@ -62,7 +62,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     tasks = subparsers.add_parser("tasks", help="task and run management")
     task_actions = tasks.add_subparsers(dest="action")
-    task_actions.add_parser("list")
+    task_list = task_actions.add_parser("list")
+    task_list.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     for action in ("show", "logs", "cancel", "retry"):
         child = task_actions.add_parser(action)
         child.add_argument("id")
@@ -163,7 +164,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse arguments and dispatch the selected command."""
-    args = build_parser().parse_args(argv)
+    raw = list(sys.argv[1:] if argv is None else argv)
+    args = build_parser().parse_args(raw)
     from .dispatch import dispatch
 
     return dispatch(args)

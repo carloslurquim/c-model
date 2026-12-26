@@ -1,4 +1,4 @@
-"""Configuration loading tests."""
+"""Config precedence, paths, validation, and error codes."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ def config_path(tmp_path: Path) -> Path:
     return tmp_path / "config" / "cml" / "cml.toml"
 
 
-def test_defaults_are_written(tmp_path: Path) -> None:
+def test_default_config_is_written(tmp_path: Path) -> None:
     path = config_path(tmp_path)
     config = load_config(path, {"HOME": str(tmp_path)})
     assert path.exists()
@@ -24,7 +24,7 @@ def test_defaults_are_written(tmp_path: Path) -> None:
     assert config.experiments.agent_loop is False
 
 
-def test_toml_and_environment_precedence(tmp_path: Path) -> None:
+def test_toml_and_environment_take_precedence(tmp_path: Path) -> None:
     path = config_path(tmp_path)
     path.parent.mkdir(parents=True)
     path.write_text('[core]\nmodel = "from-toml"\nnum_predict = 10\n', encoding="utf-8")
@@ -34,7 +34,7 @@ def test_toml_and_environment_precedence(tmp_path: Path) -> None:
     assert config.core.think is False
 
 
-def test_resolved_paths_apply_config(tmp_path: Path) -> None:
+def test_configured_paths_are_resolved(tmp_path: Path) -> None:
     path = config_path(tmp_path)
     path.parent.mkdir(parents=True)
     path.write_text('[paths]\nscripts = "' + str(tmp_path / "work") + '"\n', encoding="utf-8")
@@ -43,29 +43,26 @@ def test_resolved_paths_apply_config(tmp_path: Path) -> None:
     assert paths.scripts_dir == tmp_path / "work"
 
 
-def test_unknown_key_has_suggestion(tmp_path: Path) -> None:
-    path = config_path(tmp_path)
-    path.parent.mkdir(parents=True)
-    path.write_text('[core]\nmodle = "x"\n', encoding="utf-8")
+def test_invalid_config_reports_typed_errors(tmp_path: Path) -> None:
+    unknown = config_path(tmp_path)
+    unknown.parent.mkdir(parents=True)
+    unknown.write_text('[core]\nmodle = "x"\n', encoding="utf-8")
     with pytest.raises(ConfigError) as raised:
-        load_config(path, {"HOME": str(tmp_path)})
+        load_config(unknown, {"HOME": str(tmp_path)})
     assert raised.value.code == "CML-CFG-001"
     assert "model" in str(raised.value.note)
 
-
-def test_out_of_range_value(tmp_path: Path) -> None:
-    path = config_path(tmp_path)
-    path.parent.mkdir(parents=True)
-    path.write_text("[core]\ntemperature = 5.0\n", encoding="utf-8")
+    out_of_range = config_path(tmp_path)
+    out_of_range.write_text("[core]\ntemperature = 5.0\n", encoding="utf-8")
     with pytest.raises(ConfigError) as raised:
-        load_config(path, {"HOME": str(tmp_path)})
+        load_config(out_of_range, {"HOME": str(tmp_path)})
     assert raised.value.code == "CML-CFG-003"
 
-
-def test_invalid_environment_boolean(tmp_path: Path) -> None:
+    env_home = tmp_path / "env-home"
+    env_home.mkdir()
     with pytest.raises(ConfigError) as raised:
         load_config(
-            config_path(tmp_path),
-            {"HOME": str(tmp_path), "CML_CORE_THINK": "maybe"},
+            config_path(env_home),
+            {"HOME": str(env_home), "CML_CORE_THINK": "maybe"},
         )
     assert raised.value.code == "CML-CFG-002"

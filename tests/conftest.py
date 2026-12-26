@@ -1,4 +1,4 @@
-"""Shared M1 test fixtures using a stdlib Ollama stub."""
+"""Fixtures for isolated CLI and Ollama stub tests."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
 
 
 @pytest.fixture
-def config_path(tmp_path: Path, env: dict[str, str]) -> Path:
+def config_path(tmp_path: Path) -> Path:
     """Return an isolated config path."""
     return tmp_path / "config" / "cml" / "cml.toml"
 
