@@ -38,10 +38,17 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """List or update experiment flags."""
     action = getattr(args, "action", None) or "list"
     if action == "list":
-        for name, description in EXPERIMENTS.items():
-            enabled = getattr(context.config.experiments, name)
-            state = "on" if enabled else "off"
-            style.console().print(style.info(f"{name}\t{RISK[name]}\t{state}\t{description}"))
+        rows = [
+            [
+                name,
+                RISK[name],
+                "on" if getattr(context.config.experiments, name) else "off",
+                description,
+            ]
+            for name, description in EXPERIMENTS.items()
+        ]
+        headers = ["NAME", "RISK", "STATE", "DESCRIPTION"]
+        style.console().print(style.info(style.plain_table(headers, rows)))
         return 0
     name = str(args.name)
     if name not in EXPERIMENTS:

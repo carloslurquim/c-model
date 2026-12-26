@@ -14,13 +14,7 @@ from .. import style
 
 def _plain_table(headers: list[str], rows: list[list[str]]) -> None:
     """Print a fixed-width table without third-party rendering."""
-    widths = [len(header) for header in headers]
-    for row in rows:
-        for index, cell in enumerate(row):
-            widths[index] = max(widths[index], len(cell))
-    print("  ".join(header.ljust(widths[i]) for i, header in enumerate(headers)))
-    for row in rows:
-        print("  ".join(cell.ljust(widths[i]) for i, cell in enumerate(row)))
+    print(style.plain_table(headers, rows))
 
 
 def _table(headers: list[str], rows: list[list[str]], args: argparse.Namespace) -> None:
@@ -54,7 +48,7 @@ async def _registry(args: argparse.Namespace, context: RuntimeContext) -> dict[s
         models = await client.list_models()
         _table(
             ["NAME", "SIZE", "DIGEST"],
-            [[m.name, str(m.size or 0), m.digest or ""] for m in models],
+            [[m.name, style.humanize_bytes(m.size or 0), m.digest or ""] for m in models],
             args,
         )
         return {"models": [m.name for m in models]}
@@ -77,7 +71,14 @@ async def _registry(args: argparse.Namespace, context: RuntimeContext) -> dict[s
         running = await client.ps()
         _table(
             ["NAME", "SIZE", "VRAM"],
-            [[m.name, str(m.size or 0), str(m.size_vram or 0)] for m in running],
+            [
+                [
+                    m.name,
+                    style.humanize_bytes(m.size or 0),
+                    style.humanize_bytes(m.size_vram) if m.size_vram else "n/a",
+                ]
+                for m in running
+            ],
             args,
         )
         return {"models": [m.name for m in running]}

@@ -22,10 +22,30 @@ _PROGRESS_INTERVAL_S = 0.1
 _STREAM_INTERVAL_MS = 33
 
 __all__ = [
-    "ACCENT", "SECONDARY", "OK", "WARN", "ERROR", "DIM", "Text", "console",
-    "ok", "warn", "error", "info", "dim", "accent", "metric_color",
-    "print_error", "print_ok", "print_info", "print_warn",
-    "spinner", "progress", "stream_tokens",
+    "ACCENT",
+    "SECONDARY",
+    "OK",
+    "WARN",
+    "ERROR",
+    "DIM",
+    "Text",
+    "console",
+    "ok",
+    "warn",
+    "error",
+    "info",
+    "dim",
+    "accent",
+    "metric_color",
+    "print_error",
+    "print_ok",
+    "print_info",
+    "print_warn",
+    "spinner",
+    "progress",
+    "stream_tokens",
+    "humanize_bytes",
+    "plain_table",
 ]
 
 ACCENT = "cyan"
@@ -184,18 +204,29 @@ class _ProgressHandle:
     def summary(self) -> str:
         """Return the final one-line summary."""
         elapsed = time.monotonic() - self.started
-        amount = _human_bytes(self.completed) if self.total_bytes else f"{self.completed:.0f}"
+        amount = humanize_bytes(self.completed) if self.total_bytes else f"{self.completed:.0f}"
         return f"{self.label}: {amount} in {elapsed:.1f}s"
 
 
-def _human_bytes(value: float) -> str:
+def humanize_bytes(value: int | float) -> str:
     """Format a byte count using decimal units."""
     amount = float(value)
-    for unit in ("B", "KB", "MB", "GB"):
-        if amount < 1000 or unit == "GB":
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if amount < 1000 or unit == "TB":
             return f"{amount:.1f} {unit}" if unit != "B" else f"{amount:.0f} B"
         amount /= 1000
-    return f"{amount:.1f} GB"
+    return f"{amount:.1f} TB"
+
+
+def plain_table(headers: list[str], rows: list[list[str]]) -> str:
+    """Return a plain table with widths computed across all rows."""
+    widths = [len(header) for header in headers]
+    for row in rows:
+        for index, cell in enumerate(row):
+            widths[index] = max(widths[index], len(cell))
+    lines = ["  ".join(header.ljust(widths[i]) for i, header in enumerate(headers))]
+    lines.extend("  ".join(cell.ljust(widths[i]) for i, cell in enumerate(row)) for row in rows)
+    return "\n".join(lines)
 
 
 @contextmanager

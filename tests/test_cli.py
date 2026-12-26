@@ -14,6 +14,7 @@ import psutil  # type: ignore[import-untyped]
 
 from cml import __version__
 from cml.api.auth import authorized, ensure_token
+from cml.cli import style
 from cml.cli.commands.status import run as status_run
 from cml.util.telemetry import format_status, system_metrics
 
@@ -104,8 +105,7 @@ def test_help_matches_argparse() -> None:
         if line.startswith("    ") and line.strip() and not line.startswith("      ")
     ]
     static_commands = [
-        line.strip().split()[0]
-        for line in result.stdout.split("commands:")[1].strip().splitlines()
+        line.strip().split()[0] for line in result.stdout.split("commands:")[1].strip().splitlines()
     ]
     assert static_commands == parser_commands
     for option in (
@@ -324,6 +324,22 @@ def test_experiments_toggle_and_default(env: dict[str, str], config_path: Path) 
     assert "agent_loop = true" in config_path.read_text(encoding="utf-8")
 
 
+def test_humanize_bytes_and_experiments_alignment(
+    env: dict[str, str], config_path: Path
+) -> None:
+    assert style.humanize_bytes(1_359_293_444) == "1.4 GB"
+    assert style.humanize_bytes(397_821_319) == "397.8 MB"
+    assert style.humanize_bytes(1_000_000_000_000) == "1.0 TB"
+    lines = run_cml(config_path, env, "experiments", "list").stdout.splitlines()
+    expected = [lines[0].index(column) for column in ("RISK", "STATE", "DESCRIPTION")]
+    for line, risk, state, description in (
+        (lines[1], "medium", "off", "bounded"),
+        (lines[4], "high", "off", "experimental browser"),
+        (lines[5], "medium", "off", "experimental jobs"),
+    ):
+        assert [line.index(risk), line.index(state), line.index(description)] == expected
+
+
 def test_browser_status_is_available(env: dict[str, str], config_path: Path) -> None:
     result = run_cml(config_path, env, "browser", "status")
     assert result.returncode == 3
@@ -445,7 +461,7 @@ def test_configuration_errors_do_not_use_cm_e702(
         assert "CM-E702" not in result.stderr
 
     config_path.write_text(
-        "[experiments]\napi = true\n[api]\nenabled = true\nhost = \"0.0.0.0\"\n",
+        '[experiments]\napi = true\n[api]\nenabled = true\nhost = "0.0.0.0"\n',
         encoding="utf-8",
     )
     gated_config = run_cml(config_path, env, "serve")
