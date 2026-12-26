@@ -9,9 +9,33 @@ import sys
 from pathlib import Path
 
 import pytest
+from rich.console import Console
 
 from cml.cli import style
 from cml.llm.stub.server import StubConfig, StubOllamaServer
+
+
+def test_blue_theme_and_no_color_output(tmp_path: Path) -> None:
+    with (tmp_path / "tty").open("w", encoding="utf-8") as output:
+        Console(
+            file=output, force_terminal=True, color_system="truecolor", no_color=False
+        ).print(style.accent("heading"))
+    assert "\x1b[38;2;37;99;235m" in (tmp_path / "tty").read_text(encoding="utf-8")
+    with (tmp_path / "plain").open("w", encoding="utf-8") as output:
+        Console(file=output, force_terminal=False, no_color=True).print(style.accent("heading"))
+    assert "\x1b" not in (tmp_path / "plain").read_text(encoding="utf-8")
+
+
+def test_no_color_environment_disables_ansi(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NO_COLOR", "1")
+    result = subprocess.run(
+        [sys.executable, "-m", "cml", "status"],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={"PATH": "", "PYTHONPATH": str(Path("src").resolve()), "NO_COLOR": "1"},
+    )
+    assert "\x1b" not in result.stdout
 
 
 def test_spinner_is_silent_without_tty(monkeypatch: pytest.MonkeyPatch) -> None:

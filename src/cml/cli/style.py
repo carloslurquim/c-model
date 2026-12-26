@@ -48,8 +48,10 @@ __all__ = [
     "plain_table",
 ]
 
-ACCENT = "cyan"
-SECONDARY = "blue"
+ACCENT = "#2563EB"
+SECONDARY = "#60A5FA"
+NEON = "#38BDF8"
+MUTED = "#93C5FD"
 OK = "green"
 WARN = "yellow"
 ERROR = "red"
@@ -91,7 +93,7 @@ def info(value: object) -> Text:
 
 def dim(value: object) -> Text:
     """Return muted text."""
-    return Text(str(value), style=DIM)
+    return Text(str(value), style=MUTED)
 
 
 def accent(value: object) -> Text:
