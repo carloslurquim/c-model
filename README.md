@@ -122,3 +122,9 @@ performance gates, and contribution guidelines.
 ## License
 
 Released under the [MIT License](LICENSE) by [Carlos Lurqui](https://github.com/carloslurquim).
+
+---
+
+<div align="center">
+  <img src="https://github.com/user-attachments/assets/0945efd1-4df0-4257-a7b5-5fabc3468894">
+</div>
