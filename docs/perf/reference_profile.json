@@ -1,0 +1,9 @@
+{
+  "name": "linux-reference",
+  "arch": "x86_64",
+  "cores": 8,
+  "cpu_factor": 1.0,
+  "disk_factor": 1.0,
+  "synthetic": true,
+  "description": "User-adjustable synthetic reference; not a real host."
+}

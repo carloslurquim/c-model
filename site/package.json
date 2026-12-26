@@ -1,8 +1,0 @@
-{
-  "name": "c-model-site",
-  "version": "0.2.2",
-  "private": true,
-  "scripts": {
-    "build": "node build.mjs"
-  }
-}

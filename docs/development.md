@@ -17,6 +17,12 @@ The bundle is a PyInstaller one-directory build. `scripts/build.sh` writes
 with 20 percent slack. The host-load guard refuses loaded hosts unless
 `--allow-loaded` is passed. Loaded results are not acceptance evidence.
 
-TUI was moved to `experimental/tui/` in v0.2.0. To restore: move it back to
-`src/cml/tui/`, re-add `textual` to dependencies, re-add the collect step in
-`cml.spec`.
+Build the documentation site and metrics after building the bundle:
+
+```sh
+uv run python scripts/build_site.py
+uv run python scripts/collect_build_metrics.py
+uv run python scripts/render_metrics_svg.py
+```
+
+The TUI is parked under `experimental/tui/` and is not shipped.

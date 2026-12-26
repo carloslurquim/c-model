@@ -119,7 +119,7 @@ cml                                   # open the interactive CLI
 
 ## Performance
 
-Benchmarks measured on an idle Linux x86_64 host. Bars compare measured values against the configured 20% slack limits.
+Historical measurements use a synthetic reference label and never publish host details. See [Performance](docs/performance.md) for budgets, estimator examples, and build metrics.
 
 <p align="center">
   <img src="docs/perf/charts/startup.svg" alt="Startup performance" width="100%">
@@ -144,6 +144,7 @@ Raw measurements: [`docs/perf/data.json`](docs/perf/data.json).
 - [Scheduler](docs/scheduler.md)
 - [Getting Started](docs/getting-started.md)
 - [Development](docs/development.md)
+- [Performance](docs/performance.md)
 - [Troubleshooting](docs/troubleshooting.md)
 
 ## License

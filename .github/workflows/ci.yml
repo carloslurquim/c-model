@@ -36,3 +36,10 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME=/tmp/cml-min LANG=C ./dist/cml/cml doctor >/dev/null
           env -i PATH=/usr/bin:/bin HOME=/tmp/cml-min LANG=C ./dist/cml/cml config path >/dev/null
           env -i PATH=/usr/bin:/bin HOME=/tmp/cml-min LANG=C ./dist/cml/cml config show >/dev/null
+      - run: uv run python scripts/collect_build_metrics.py
+      - run: uv run python scripts/render_metrics_svg.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: metrics-svg-${{ github.sha }}
+          path: dist/metrics-*.svg
+      - run: uv run python scripts/build_site.py

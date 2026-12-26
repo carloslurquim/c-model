@@ -1,6 +1,9 @@
 name: pages
 
 on:
+  push:
+    branches: [main]
+    paths: [README.md, CHANGELOG.md, 'docs/**', 'site/**', scripts/build_site.py]
   workflow_dispatch:
 
 permissions:
@@ -8,19 +11,29 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+      - run: uv sync --all-groups
+      - run: uv run python scripts/build_site.py
       - uses: actions/configure-pages@v5
-      - run: cd site && npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site/dist
+          path: site-dist
   deploy:
     needs: build
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
