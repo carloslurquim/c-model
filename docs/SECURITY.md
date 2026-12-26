@@ -16,12 +16,17 @@ from files or web content, and accidental destructive automation.
 
 ## Sandbox matrix
 
-| Host | Enforcement |
-| --- | --- |
-| Landlock ABI >= 4 and rules accepted | FS and TCP rules active |
-| Landlock ABI < 4, seccomp active | Interpreter caps, rlimits, dangerous syscall filter |
-| Landlock rules rejected | Degraded and audited; interpreter caps and rlimits active |
-| Strict mode with degradation | CM-E701 |
+| State | Recorded value | Behavior |
+| --- | --- | --- |
+| Disabled by config | `landlock: disabled` | No kernel call; interpreter checks and rlimits remain |
+| ABI unavailable | `landlock: unavailable` | Interpreter checks, rlimits, optional seccomp remain |
+| Ruleset or rules rejected | `landlock: degraded` with errno | Interpreter checks, rlimits, optional seccomp remain |
+| Rules accepted | `landlock: active abi N` | Kernel FS/TCP rules active |
+| Strict mode with degradation | CM-E702 | Fail closed before script work |
+| Strict mode with disabled config | CM-E701 | Fail closed before script work |
+
+Capability denial is always `CM-E401` through `CM-E406`. It is never masked by
+a sandbox status.
 
 This build host reports ABI 10 but rejects add-rule with EINVAL, so A4 and A5
 are enforced before I/O and the degradation is recorded in the audit log.
