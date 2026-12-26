@@ -9,7 +9,7 @@ Download the Linux CLI from
 [GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
 
 ```sh
-unzip cml-linux-x86_64-0.3.0.zip
+unzip cml-linux-x86_64-<version>.zip
 cd cml
 ./cml --version
 ```
@@ -48,6 +48,7 @@ cml status
 cml doctor
 cml config path
 cml config show
+cml version
 ```
 
 Ask a question, run a Python script, or schedule it:
@@ -67,6 +68,8 @@ from cmodel import cap, fs
 def read_report() -> str:
     return fs.read_text("out/report.txt")
 ```
+
+Library mode is not isolated. Use `cml run` for kernel-enforced script execution.
 
 Next: [CLI](cli.md), [Configuration](config.md), and
 [Python scripting](python-scripting.md).

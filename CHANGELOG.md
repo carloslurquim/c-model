@@ -6,6 +6,11 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Canonical ASCII banner is vendored into the package and printed by `cml version` and the interactive welcome screen.
+- `cml version --check-github` checks the latest release behind an explicit flag with a short timeout and cached result.
+
 ### Security
 
 - API UNIX socket targets are bound as socket paths instead of DNS hostnames.
@@ -15,6 +20,8 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Version display reads package metadata and appends the source Git SHA without network access or a runtime Git requirement.
+- Status telemetry reports `n/a` when host counters are unreadable instead of crashing.
 - API server binds a UNIX socket path correctly when `cml serve --socket` is used.
 - Repository documentation now matches the implemented CLI, API, sandbox, and build paths.
 - API bearer authentication strips HTTP header whitespace, accepting tokens over a real socket connection.
@@ -29,6 +36,7 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 - Documentation is organized through `docs/README.md` and includes an explicit API guide.
 - Documentation distinguishes trusted library mode from kernel-enforced runner mode and corrects CM archive availability.
 - GitHub Actions are pinned to reviewed immutable SHAs; Dependabot uses `uv`.
+- Release validation checks tag, pyproject, package metadata, and changelog through one script; CI also builds and inspects the wheel and ZIP.
 - Unused Playwright extra removed.
 
 ### Removed

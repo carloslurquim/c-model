@@ -21,9 +21,7 @@ basic host diagnostics.
 - Strict mode with degraded Landlock fails with CM-E702 by design.
 - `CM-E706` means a guarded call ran without `@cap`; `CM-E707` means an import
   outside the allowed stdlib and `cmodel` set was attempted.
-- `.cm` scripts and the CM repl were archived during development in
-  `.internal/experimental/cm/`; that ignored archive is not included in public
-  clones or release bundles. Migrate scripts to Python and `cmodel` as
-  described in [Python scripting](python-scripting.md).
+- `.cm` scripts and the CM repl are unsupported. Migrate scripts to Python and
+  `cmodel` as described in [Python scripting](python-scripting.md).
 
 See [Security](security.md) for the full enforcement matrix.

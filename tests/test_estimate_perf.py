@@ -53,5 +53,5 @@ def test_estimator_prints_approximation(tmp_path: Path) -> None:
         text=True,
         check=True,
     )
-    assert "≈ source_version_ms: 20.0 ms" in result.stdout
+    assert "~ source_version_ms: 20.0 ms" in result.stdout
     assert "approximation, not benchmark" in result.stdout

@@ -16,7 +16,7 @@ Schedules use `every("1m")` or five-field `cron("0 8 * * *")`. Cron fields
 accept numbers, ranges, lists, steps, and month or weekday names. Invalid
 expressions fail with CM-E201. Cron evaluation uses UTC internally, searches
 up to five years ahead so leap-day expressions such as `0 8 29 2 *` work, and
-applies deterministic jitter in the range ±30 seconds by default. Intervals
+applies deterministic jitter in the range +/-30 seconds by default. Intervals
 shorter than 60 seconds are raised to 60 seconds. The injectable clock in
 `cmodel.runtime.scheduler.Scheduler` keeps firing tests deterministic.
 
@@ -31,7 +31,5 @@ a changed file fails with CM-E705 at execution time. See
 [Security](security.md#scheduled-execution) for policy enforcement details.
 
 `jobs.spawn` remains sequential and experimental. It requires the `exec`
-capability, the `[experiments] jobs = true` flag, and is blocked in runner mode
-until supervised runner execution is available. Retention prunes events older
-than 30 days and caps each run
-at 2,000 events.
+capability, the `[experiments] jobs = true` flag, and is blocked in runner mode.
+Retention prunes events older than 30 days and caps each run at 2,000 events.

@@ -10,20 +10,14 @@ uv run pytest -q
 uv run ruff check .
 uv run mypy --strict
 ./scripts/build.sh
-```
-
-The manual TUI flow is an experimental-file test, not part of CI. Run it
-separately when Textual is available:
-
-```sh
-PYTHONPATH=. uv run --with textual --with pytest-asyncio \
-  pytest -q experimental/tui/tests
+uv build --wheel
 ```
 
 ## Build and metrics
 
 The bundle is a PyInstaller one-directory build. `scripts/build.sh` writes
-`dist/cml/` and `dist/cml-linux-x86_64-0.3.0.zip`.
+`dist/cml/` and `dist/cml-linux-x86_64-<version>.zip`. `uv build --wheel` writes
+the typed library wheel.
 
 `scripts/perf_gate.py` enforces startup, spawn, parse, and bundle budgets
 with 20 percent slack. The host-load guard refuses loaded hosts unless
@@ -38,11 +32,8 @@ uv run python scripts/render_metrics_svg.py
 
 ## Archive policy
 
-The TUI is parked under `experimental/tui/` and is not shipped.
-CM sources and tests were archived under `.internal/experimental/cm/` in the
-development workspace; that ignored archive is not present in public clones.
-They are not imported, packaged, or run in CI. The import package is `cmodel`; the CLI
-binary remains `cml`.
+Experimental files under `experimental/` are not imported, packaged, or run in
+CI. The import package is `cmodel`; the CLI binary remains `cml`.
 
 ## Contribution guidelines
 

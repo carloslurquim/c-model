@@ -51,7 +51,7 @@ def main() -> int:
         print("approximation, not benchmark")
         for name, value in result.items():
             unit = "bytes" if name.endswith("_bytes") else "ms"
-            print(f"≈ {name}: {value:.1f} {unit}")
+            print(f"~ {name}: {value:.1f} {unit}")
     return 0
 
 

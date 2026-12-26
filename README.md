@@ -12,20 +12,17 @@ Linux CLI and `cmodel` library for local AI, sandboxed Python, and scheduled aut
 
 </div>
 
-C-Model provides two ways to work with local Ollama models: the `cml` command-line
-interface and the importable `cmodel` Python library. It adds a sandbox runner for
-Python scripts, SQLite-backed scheduling, configuration, diagnostics, and a small
-set of experimental integrations that are off by default.
-
-The repository contains the project documentation. Start with the
-[documentation index](docs/README.md).
+C-Model runs local Ollama models from the `cml` command-line interface or the
+`cmodel` Python library. It also provides a sandbox runner for Python scripts,
+scheduling, configuration, and diagnostics. Library mode is for trusted code;
+runner mode applies kernel restrictions to untrusted scripts.
 
 ## Install
 
 Download the Linux CLI from [GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
 
 ```sh
-unzip cml-linux-x86_64-0.3.0.zip
+unzip cml-linux-x86_64-<version>.zip
 cd cml
 ./cml --version
 ```
@@ -40,7 +37,7 @@ uv run cml --version
 
 To install the library from this checkout, run `uv pip install .`.
 
-## First commands
+## Quick start
 
 These commands do not require Ollama:
 
@@ -59,7 +56,16 @@ With Ollama running, ask a model:
 cml ask "Explain Landlock briefly"
 ```
 
-## Use Python
+## CLI
+
+`cml --help` lists commands. `cml version` prints the installed version and, in
+source checkouts, the Git SHA. `cml version --check-github` checks the latest
+GitHub release; only that flag uses the network. See the [CLI reference](docs/cli.md).
+
+`cml config path` prints the active TOML file and `cml config show` prints the
+defaults. See [Configuration](docs/config.md).
+
+## Python library
 
 Library mode is intended for trusted applications:
 
@@ -88,21 +94,26 @@ if __name__ == "__main__":
 cml run examples/system_report.py
 ```
 
-See [Python scripting](docs/python-scripting.md) and the
-[security model](docs/security.md) for capability and enforcement rules.
+Library mode is not a sandbox. `@cap` opts trusted calls into capability checks;
+it does not isolate Python code. See [Python scripting](docs/python-scripting.md).
 
-## Schedule and extend
+## Runner and isolation
 
-- Schedule a Python script with `cml schedule add FILE.py --every 1m`.
-- Inspect stored runs with `cml tasks list` and `cml tasks show RUN_ID`.
-- Enable experimental integrations only through `[experiments]` in the config file.
-- The loopback API is experimental and has placeholder endpoints; see [API](docs/api.md).
+`cml run` executes a Python file in a spawned child with a static capability
+manifest, rlimits, audit records, and active Landlock enforcement. Missing
+enforcement fails closed. Stdlib and private `cmodel` imports are not a security
+boundary. See the [security model](docs/security.md).
 
-## Configuration
+## Scheduling
 
-`cml config path` prints the active TOML path. `cml config show` prints the defaults.
-`CMODEL_*` variables override `CML_*` variables, which override TOML values. See
-[Configuration](docs/config.md).
+Schedule a script with `cml schedule add FILE.py --every 1m`. Inspect stored
+runs with `cml tasks list` and `cml tasks show RUN_ID`. See the
+[scheduler guide](docs/scheduler.md).
+
+## API
+
+The loopback API is experimental, off by default, and has placeholder endpoints.
+See the [API guide](docs/api.md).
 
 ## Development
 
@@ -112,6 +123,7 @@ uv run pytest -q
 uv run ruff check .
 uv run mypy --strict
 uv audit --locked
+uv build --wheel
 actionlint .github/workflows/*.yml
 ./scripts/build.sh
 ```

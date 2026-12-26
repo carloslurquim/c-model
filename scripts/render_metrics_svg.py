@@ -39,7 +39,7 @@ def main() -> int:
         '<text x="20" y="35" fill="#38BDF8" font-family="system-ui,sans-serif" font-size="18">'
         "C-Model build metrics - Linux synthetic reference profile</text>"
         '<text x="20" y="60" fill="#93C5FD" font-family="system-ui,sans-serif">'
-        f"v{data['version']} · {data['git_sha']}</text>"
+        f"v{data['version']} - {data['git_sha']}</text>"
         '<g font-family="ui-monospace,monospace" font-size="11">' + "".join(bars) + "</g></svg>\n"
     )
     output = ROOT / f"dist/metrics-{data['version']}-{data['git_sha']}.svg"

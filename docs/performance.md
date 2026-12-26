@@ -43,9 +43,9 @@ uv run python scripts/estimate_perf.py --cores 8 --disk-factor 0.8
 uv run python scripts/estimate_perf.py --cores 16 --memory-factor 1.5 --json
 ```
 
-CPU-bound time scales as `base × (8 / target cores) × target CPU factor ÷
+CPU-bound time scales as `base * (8 / target cores) * target CPU factor /
 memory factor`. I/O-bound time scales by target disk factor. Sizes do not
-change. Text output prefixes estimates with `≈`.
+change. Text output prefixes estimates with `~`.
 
 ## Historical charts
 

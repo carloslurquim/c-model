@@ -77,7 +77,7 @@ curl -H "Authorization: Bearer $CML_API_TOKEN" \
 ```
 
 ```json
-{"ok":true,"version":"0.3.0"}
+{"ok":true,"version":"<version>"}
 ```
 
 ### `GET /v1/models`

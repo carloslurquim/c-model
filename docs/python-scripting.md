@@ -1,9 +1,7 @@
 # Python scripting
 
 `cmodel` is the importable Python 3 library. `cml` remains the CLI and runs
-Python scripts in a sandboxed child. CM is archived in
-`.internal/experimental/cm/` in the development workspace and is not part of
-the default package or public clone.
+Python scripts in a sandboxed child.
 
 ## Library mode
 

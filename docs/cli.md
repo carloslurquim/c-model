@@ -23,11 +23,14 @@ cml status
 cml doctor
 cml config path
 cml config show
+cml version
 ```
 
 `status` prints CPU, RAM, and disk percentages. `doctor` reports Ollama
 reachability, sandbox capabilities, and diagnostic details. `config path`
 prints the active configuration file, and `config show` prints the defaults.
+`version` prints the installed version and source Git SHA when available;
+`version --check-github` checks the latest release using the network.
 
 ## Model commands
 
