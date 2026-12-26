@@ -3,7 +3,7 @@
 Install from the release zip:
 
 ```sh
-unzip cml-linux-x86_64-0.2.0.zip
+unzip cml-linux-x86_64-0.2.1.zip
 cd cml
 ./cml --version
 ```

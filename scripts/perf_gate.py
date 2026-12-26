@@ -358,7 +358,7 @@ def _run_gates(importtime: bool) -> int:
     status_ok = bundle_status <= BUNDLE_STATUS_BUDGET_MS
     failures += not status_ok
     dir_mb = _dir_size_mb(ROOT / "dist" / "cml")
-    zip_mb = _zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.2.0.zip")
+    zip_mb = _zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.2.1.zip")
     size_ok = dir_mb <= BUNDLE_DIR_BUDGET_MB and zip_mb <= BUNDLE_ZIP_BUDGET_MB * ZIP_SLACK
     failures += not size_ok
     excluded_ok = _bundle_excludes_dev_modules()

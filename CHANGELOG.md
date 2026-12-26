@@ -10,6 +10,20 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 - Plan a Python plugin runtime behind the python_plugins experiment flag.
 - Plan remote tools behind the remote_tools experiment flag.
 
+## [0.2.1] - 2026-12-26
+
+### Fixed
+
+- `cml service` dispatch now reaches its implementation instead of returning "not implemented".
+- `cml bench` removed as dead code; its functionality is provided by `scripts/perf_gate.py`.
+- Filename constants derived from one source; no hardcoded paths remain for model files or config files.
+
+### Changed
+
+- Site version string read from release metadata; no hardcoded `0.1.3` reference remains.
+- ADR 0017 records that the Python pivot and CM archive are planned for v0.3.0, not v0.2.0.
+- Zip slack percentage reconciled to 20 percent across docs and enforcement (was 30 percent in one ADR).
+
 ## [0.2.0] - 2026-12-26
 
 ### Removed
