@@ -7,14 +7,7 @@ import sys
 from ... import __version__
 from ...util.telemetry import system_metrics
 from .. import style
-
-_BANNER = r"""
-  ____ ___  ___  _   _ _____   _ _____ ___ ___  _  _   _
- / ___/ _ \| _ \| | | | ____| | | ____|_ _/ _ \| \| | / \
-| |  | | | | | | | | |  _|   | |  _|  | | | | | |  \|  /
-| |__| |_| | |_| |_| | |___  | | |___ | | |_| | | |\  |
- \____\___/|____/|____/|_____| |_|_____|___\___/|_| \_|
-""".strip("\n")
+from ..banner import print_banner
 
 _COMMANDS = (
     ("cml --version", "print the installed version"),
@@ -29,9 +22,11 @@ _COMMANDS = (
 def _status_line() -> str:
     """Return the compact CPU, RAM, and disk line."""
     metrics = system_metrics()
+    cpu = f"{float(metrics['cpu']):.1f}%" if metrics["cpu"] is not None else "n/a"
+    ram = f"{int(metrics['ram'])}%" if metrics["ram"] is not None else "n/a"
+    disk = f"{int(metrics['disk'])}%" if metrics["disk"] is not None else "n/a"
     return (
-        f"status: cpu {float(metrics['cpu']):.1f}%  "
-        f"ram {int(metrics['ram'])}%  disk {int(metrics['disk'])}%"
+        f"status: cpu {cpu}  ram {ram}  disk {disk}"
     )
 
 
@@ -40,13 +35,12 @@ def run(args: object) -> int:
     del args
     lines = [f"cml {__version__} (C-Model) - MIT - Carlos Lurqui", _status_line()]
     if sys.stdout.isatty():
-        lines.insert(0, _BANNER)
+        print_banner()
     lines.extend(f"  {command:<18} {description}" for command, description in _COMMANDS)
     lines.append("try: cml ask ... or cml --help")
     console = style.console()
     if sys.stdout.isatty():
-        console.print(style.accent("\n".join(lines[:6])))
-        for line in lines[6:]:
+        for line in lines:
             console.print(style.dim(line) if line.startswith("try:") else style.info(line))
     else:
         console.print("\n".join(lines))

@@ -14,7 +14,9 @@ def run(args: Namespace) -> int:
     lines = format_status().splitlines()
     for line in lines:
         key, raw = line.split(": ", 1)
-        value = float(raw.rstrip("%"))
-        text = f"{key}: {value:.1f}%" if key == "cpu" else f"{key}: {int(value)}%"
-        style.console().print(style.Text(text, style=style.metric_color(value)))
+        missing = raw == "n/a"
+        value = 0.0 if missing else float(raw.rstrip("%"))
+        text = f"{key}: {raw}"
+        color = style.DIM if missing else style.metric_color(value)
+        style.console().print(style.Text(text, style=color))
     return 0

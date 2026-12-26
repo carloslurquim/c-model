@@ -17,6 +17,7 @@ from cmodel.api.auth import authorized, ensure_token
 from cmodel.cli import style
 from cmodel.cli.commands.status import run as status_run
 from cmodel.util.telemetry import format_status, system_metrics
+from cmodel.version import release_version
 
 from .conftest import run_cml
 
@@ -160,7 +161,7 @@ def test_minimal_bundle_commands(tmp_path: Path) -> None:
     if not BUNDLE.exists():
         raise AssertionError("built bundle is missing; run scripts/build.sh before this test")
     commands: tuple[tuple[list[str], str], ...] = (
-        (["--version"], f"cml {__version__} (C-Model)"),
+        (["--version"], f"cml {release_version()} (C-Model)"),
         (["--help"], "usage: cml"),
         (["status"], "cpu: "),
         (["doctor"], "cml doctor"),

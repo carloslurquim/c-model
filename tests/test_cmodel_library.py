@@ -187,6 +187,23 @@ def test_sys_telemetry_does_not_hide_unrelated_errors(monkeypatch: pytest.Monkey
         csys.cpu_percent(0)
 
 
+def test_status_telemetry_reports_unavailable_counters(monkeypatch: pytest.MonkeyPatch) -> None:
+    import psutil  # type: ignore[import-untyped]
+
+    from cmodel import sys as csys
+    from cmodel.util.telemetry import format_status, system_metrics
+
+    def denied(*args: object, **kwargs: object) -> object:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(csys, "cpu_percent", lambda interval_s=None: None)
+    monkeypatch.setattr(csys, "memory_percent", lambda: None)
+    monkeypatch.setattr(psutil, "disk_usage", denied)
+    metrics = system_metrics()
+    assert metrics == {"cpu": None, "ram": None, "disk": None}
+    assert format_status(metrics) == "cpu: n/a\nram: n/a\ndisk: n/a"
+
+
 def test_llm_ollama_stub_full_stream(monkeypatch: pytest.MonkeyPatch) -> None:
     from cmodel import llm
     from cmodel._llm.stub.server import StubConfig, StubOllamaServer
