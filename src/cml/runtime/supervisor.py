@@ -23,9 +23,16 @@ _POLL_INTERVAL = 0.005
 
 def _terminate(process: Any, signum: int) -> None:
     """Signal the child process group when the child owns one."""
+    pid = getattr(process, "pid", None)
+    if pid is None:
+        inner = getattr(process, "process", None)
+        pid = getattr(inner, "pid", None)
+    if pid is None:
+        process.terminate() if signum == signal.SIGTERM else process.kill()
+        return
     try:
-        if os.getpgid(process.pid) == process.pid:
-            os.killpg(process.pid, signum)
+        if os.getpgid(pid) == pid:
+            os.killpg(pid, signum)
             return
     except ProcessLookupError:
         return
