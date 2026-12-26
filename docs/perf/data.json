@@ -97,7 +97,7 @@
     }
   ],
   "reference-host": "linux-x86_64",
-  "condition": "idle",
+  "condition": "non-authoritative sample",
   "generated_by": "scripts/measure.py",
   "schema_version": 1,
   "slack": 1.2,

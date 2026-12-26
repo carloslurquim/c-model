@@ -26,7 +26,6 @@ commands:
   experiments  feature flags; example: cml experiments list
   serve        (experimental) loopback API; example: cml serve
   doctor       show environment diagnostics; example: cml doctor
-  bench        measure model latency; example: cml bench --n 3
   config       show or edit configuration; example: cml config show
   status       show system metrics; example: cml status
   temp         show CPU temperature; example: cml temp

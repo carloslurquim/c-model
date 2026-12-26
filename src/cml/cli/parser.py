@@ -165,11 +165,6 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--perf", action="store_true")
     doctor.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
 
-    bench = subparsers.add_parser("bench", help="measure model latency; example: cml bench --n 3")
-    bench.add_argument("--model")
-    bench.add_argument("--prompt")
-    bench.add_argument("--n", type=int, dest="count")
-
     config = subparsers.add_parser(
         "config", help="show or edit configuration; example: cml config show"
     )

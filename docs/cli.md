@@ -15,9 +15,9 @@ cml config show
 
 ## Model commands
 
-`ask`, `chat`, `models`, `model`, `rm`, `ps`, `pull`, and `bench` use the
-Ollama client. `ask` streams by default; `--no-stream` prints one answer and
-metrics. `pull` prints bounded progress.
+`ask`, `chat`, `models`, `model`, `rm`, `ps`, and `pull` use the Ollama client.
+`ask` streams by default; `--no-stream` prints one answer and metrics. `pull`
+prints a summary line when it completes.
 
 ## Script commands
 
