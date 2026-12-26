@@ -384,8 +384,24 @@ def test_process_group_cancel_reaches_grandchild(tmp_path: Path) -> None:
         child_pid = int(pid_file.read_text(encoding="utf-8").strip())
         _terminate(process, signal.SIGTERM)
         assert process.wait(timeout=2) == -signal.SIGTERM
-        with pytest.raises(ProcessLookupError):
-            os.kill(child_pid, 0)
+
+        def child_gone() -> bool:
+            try:
+                os.kill(child_pid, 0)
+            except ProcessLookupError:
+                return True
+            stat = Path(f"/proc/{child_pid}/stat")
+            if not stat.exists():
+                return True
+            fields = stat.read_text(encoding="utf-8").rsplit(")", 1)[1].split()
+            return bool(fields) and fields[0] == "Z"
+
+        for _ in range(100):
+            if child_gone():
+                break
+            paused.wait(0.01)
+        else:
+            pytest.fail("grandchild is still running after process-group SIGTERM")
     finally:
         if process.poll() is None:
             _terminate(process, signal.SIGKILL)
