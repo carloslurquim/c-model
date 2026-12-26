@@ -6,6 +6,10 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Plan an agent loop behind the agent_loop experiment flag.
+- Plan a Python plugin runtime behind the python_plugins experiment flag.
+- Plan remote tools behind the remote_tools experiment flag.
+
 ## [0.1.3] - 2026-12-26
 
 ### Security
@@ -36,11 +40,6 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 ### Removed
 
 - Remove the unimplemented `install` command and the dead Playwright backend.
-
-- Plan an agent loop behind the agent_loop experiment flag.
-- Plan a Python plugin runtime behind the python_plugins experiment flag.
-- Plan remote tools behind the remote_tools experiment flag.
-- Plan an optional Playwright browser backend that is never bundled in dist.
 
 ## [0.1.2] - 2026-12-26
 
