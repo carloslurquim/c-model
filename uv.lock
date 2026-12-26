@@ -98,7 +98,7 @@ wheels = [
 
 [[package]]
 name = "c-model"
-version = "0.1.0"
+version = "0.1.2"
 source = { editable = "." }
 dependencies = [
     { name = "ollama" },

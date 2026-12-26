@@ -12,6 +12,7 @@ from pathlib import Path
 
 import psutil  # type: ignore[import-untyped]
 
+from cml import __version__
 from cml.api.auth import authorized, ensure_token
 from cml.cli.commands.status import run as status_run
 from cml.util.telemetry import format_status, system_metrics
@@ -73,7 +74,7 @@ def doctor_lines(monkeypatch: object, config_path: Path) -> str:
 def test_version_and_ascii_fallback() -> None:
     result = run_cli("--version")
     assert result.returncode == 0
-    assert "cml 0.1.0 (C-Model)" in result.stdout
+    assert f"cml {__version__} (C-Model)" in result.stdout
     assert "Carlos Lurqui" in result.stdout
     assert result.stdout.count("\u2014") == 2
     ascii_env = {"PATH": "", "CML_ASCII": "1", "PYTHONPATH": str(ROOT / "src")}
@@ -135,7 +136,7 @@ def test_usage_without_tty_keeps_fast_imports() -> None:
 
 def test_minimal_source_commands(tmp_path: Path) -> None:
     commands: tuple[tuple[list[str], str], ...] = (
-        (["--version"], "cml 0.1.0 (C-Model)"),
+        (["--version"], f"cml {__version__} (C-Model)"),
         (["--help"], "usage: cml"),
         (["status"], "cpu: "),
         (["doctor"], "cml doctor"),
@@ -152,7 +153,7 @@ def test_minimal_bundle_commands(tmp_path: Path) -> None:
     if not BUNDLE.exists():
         raise AssertionError("built bundle is missing; run scripts/build.sh before this test")
     commands: tuple[tuple[list[str], str], ...] = (
-        (["--version"], "cml 0.1.0 (C-Model)"),
+        (["--version"], f"cml {__version__} (C-Model)"),
         (["--help"], "usage: cml"),
         (["status"], "cpu: "),
         (["doctor"], "cml doctor"),

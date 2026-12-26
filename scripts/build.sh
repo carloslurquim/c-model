@@ -13,7 +13,7 @@ cat > dist/cml/cml <<'SH'
 set -euo pipefail
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 if [[ "$*" == "--version" ]]; then
-  echo "cml 0.1.0 (C-Model) - MIT - Carlos Lurqui"
+  echo "cml __CML_VERSION__ (C-Model) - MIT - Carlos Lurqui"
   exit 0
 fi
 case "${1:-}" in
@@ -45,6 +45,7 @@ case "${1:-}" in
 esac
 exec "$here/cml-bin" "$@"
 SH
+sed -i "s/__CML_VERSION__/$version/" dist/cml/cml
 chmod +x dist/cml/cml
 
 find dist/cml -type f -print0 | sort -z | xargs -0 touch -d "@$SOURCE_DATE_EPOCH"

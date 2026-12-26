@@ -38,7 +38,7 @@ cml                                   # start the TUI in a terminal
 From a release zip:
 
 ```sh
-unzip cml-linux-x86_64-0.1.0.zip
+unzip cml-linux-x86_64-0.1.2.zip
 ./cml/cml install
 ```
 

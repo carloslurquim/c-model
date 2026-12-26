@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .. import __version__
 from .auth import authorized, ensure_token
 
 
@@ -67,7 +68,7 @@ class ApiServer:
         if not authorized(headers.get("authorization"), self.token):
             return 401, "application/json", {"ok": False, "error": {"code": "CML-API-401"}}
         if method == "GET" and target == "/v1/health":
-            return 200, "application/json", {"ok": True, "version": "0.1.0"}
+            return 200, "application/json", {"ok": True, "version": __version__}
         if method == "GET" and target == "/v1/models":
             return 200, "application/json", {"ok": True, "models": []}
         if method == "GET" and target.startswith("/v1/tasks"):

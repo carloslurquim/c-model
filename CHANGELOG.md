@@ -11,6 +11,12 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 - Plan remote tools behind the remote_tools experiment flag.
 - Plan an optional Playwright browser backend that is never bundled in dist.
 
+## [0.1.2] - 2026-12-26
+
+### Fixed
+
+- Bundle `--version` reported `0.1.0` in the v0.1.1 asset because the version constant was not bumped with the release; version is now reported from a single source and the bundle matches the tag.
+
 ## [0.1.1] - 2026-12-26
 
 ### Fixed
@@ -67,5 +73,6 @@ Initial public release.
 - Record degraded Landlock enforcement in audit events.
 
 [Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.1.0...HEAD
+[0.1.2]: https://github.com/carloslurquim/c-model/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/carloslurquim/c-model/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/carloslurquim/c-model/compare/initial...v0.1.0

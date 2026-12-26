@@ -107,7 +107,7 @@ def main() -> int:
         metric(
             "bundle zip MB",
             20.0,
-            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.1.0.zip"),
+            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.1.2.zip"),
         )
     )
     load1_after = perf_gate._loadavg()[0]
