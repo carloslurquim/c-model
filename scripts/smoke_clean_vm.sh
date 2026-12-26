@@ -2,11 +2,19 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+home=$(mktemp -d /tmp/cml-smoke-home-XXXXXX)
+export HOME="$home"
+export XDG_CONFIG_HOME="$home/config"
+export XDG_DATA_HOME="$home/data"
+export XDG_CACHE_HOME="$home/cache"
+mkdir -p "$home/examples"
+cp examples/system_report.py "$home/examples/"
+
 binary=dist/cml/cml
 "$binary" --version
 "$binary" --help >/dev/null
 "$binary" status
-"$binary" run examples/system_report.py
+CMODEL_PATHS_STATE="$home/examples/state.db" "$binary" run "$home/examples/system_report.py"
 "$binary" doctor --json || test $? -eq 3
 
 if command -v docker >/dev/null 2>&1; then
@@ -29,6 +37,7 @@ PY
 env -i PATH=/usr/bin:/bin HOME="$clean" LANG=C "$clean/cml/cml" --version
 env -i PATH=/usr/bin:/bin HOME="$clean" LANG=C "$clean/cml/cml" status
 env -i PATH=/usr/bin:/bin HOME="$clean" LANG=C \
+  CMODEL_PATHS_STATE="$clean/examples/state.db" \
   "$clean/cml/cml" run "$clean/examples/system_report.py"
 set +e
 env -i PATH=/usr/bin:/bin HOME="$clean" LANG=C \

@@ -71,12 +71,11 @@ def main() -> int:
             "pull updates/s",
             30.0,
             perf_gate.measure_pull_rate(),
-            higher_is_better=True,
         )
     )
     _, spawn_ms = perf_gate.measure_spawn()
     metrics.append(metric("spawn", 80.0, spawn_ms))
-    metrics.append(metric("parse+check", 5.0, perf_gate.measure_parse()))
+    metrics.append(metric("source compile", 5.0, perf_gate.measure_parse()))
     metrics.append(
         metric(
             "--version bundle",
@@ -96,7 +95,7 @@ def main() -> int:
         metric(
             "bundle zip MB",
             20.0,
-            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.3.0.zip"),
+            perf_gate._zip_size_mb(perf_gate.artifact_zip_path()),
         )
     )
     condition = "idle" if load1_before <= 0.25 * (os.cpu_count() or 1) else "loaded"

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 720 200" role="img" aria-label="Bundle composition">
 <rect width="100%" height="100%" fill="#08111F"/>
 <text x="16" y="24" font-family="system-ui" font-size="13" fill="#38BDF8">Bundle composition (MB)</text>
-<rect x="16.0" y="44" width="164.2" height="28" fill="#2563EB"/>
-<rect x="16" y="86" width="10" height="10" fill="#2563EB"/><text x="34" y="96" font-family="system-ui" font-size="11" fill="#D9DBDF">cml-bin: 9.5 MB</text>
-<rect x="180.2" y="44" width="115.8" height="28" fill="#38BDF8"/>
+<rect x="16.0" y="44" width="143.7" height="28" fill="#2563EB"/>
+<rect x="16" y="86" width="10" height="10" fill="#2563EB"/><text x="34" y="96" font-family="system-ui" font-size="11" fill="#D9DBDF">cml-bin: 8.0 MB</text>
+<rect x="159.7" y="44" width="120.4" height="28" fill="#38BDF8"/>
 <rect x="16" y="106" width="10" height="10" fill="#38BDF8"/><text x="34" y="116" font-family="system-ui" font-size="11" fill="#D9DBDF">libcrypto: 6.7 MB</text>
-<rect x="296.0" y="44" width="150.4" height="28" fill="#60A5FA"/>
+<rect x="280.1" y="44" width="156.3" height="28" fill="#60A5FA"/>
 <rect x="16" y="126" width="10" height="10" fill="#60A5FA"/><text x="34" y="136" font-family="system-ui" font-size="11" fill="#D9DBDF">libpython: 8.7 MB</text>
-<rect x="446.4" y="44" width="169.4" height="28" fill="#93C5FD"/>
+<rect x="436.3" y="44" width="176.0" height="28" fill="#93C5FD"/>
 <rect x="16" y="146" width="10" height="10" fill="#93C5FD"/><text x="34" y="156" font-family="system-ui" font-size="11" fill="#D9DBDF">other: 9.8 MB</text>
-<rect x="615.8" y="44" width="88.2" height="28" fill="#1E3A5F"/>
+<rect x="612.4" y="44" width="91.6" height="28" fill="#1E3A5F"/>
 <rect x="16" y="166" width="10" height="10" fill="#1E3A5F"/><text x="34" y="176" font-family="system-ui" font-size="11" fill="#D9DBDF">pydantic_core: 5.1 MB</text>
 </svg>

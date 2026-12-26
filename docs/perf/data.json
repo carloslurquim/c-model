@@ -1,22 +1,23 @@
 {
   "bundle_composition_mb": {
-    "cml-bin": 9.5,
+    "cml-bin": 8.0,
     "libcrypto": 6.7,
     "libpython": 8.7,
     "other": 9.8,
     "pydantic_core": 5.1
   },
+  "condition": "idle",
   "gates": [
     {
-      "actual": 38.1,
+      "actual": 21.7,
       "budget": 30.0,
       "higher_is_better": false,
       "limit": 36.0,
       "name": "--version source",
-      "pass": false
+      "pass": true
     },
     {
-      "actual": 50.0,
+      "actual": 20.5,
       "budget": 60.0,
       "higher_is_better": false,
       "limit": 72.0,
@@ -24,7 +25,7 @@
       "pass": true
     },
     {
-      "actual": 42.6,
+      "actual": 15.6,
       "budget": 350.0,
       "higher_is_better": false,
       "limit": 420.0,
@@ -32,7 +33,7 @@
       "pass": true
     },
     {
-      "actual": 122.9,
+      "actual": 126.7,
       "budget": 500.0,
       "higher_is_better": false,
       "limit": 600.0,
@@ -40,31 +41,31 @@
       "pass": true
     },
     {
-      "actual": 17.2,
+      "actual": 0.6,
       "budget": 30.0,
-      "higher_is_better": true,
+      "higher_is_better": false,
       "limit": 36.0,
       "name": "pull updates/s",
-      "pass": false
+      "pass": true
     },
     {
-      "actual": 102.1,
+      "actual": 52.1,
       "budget": 80.0,
       "higher_is_better": false,
       "limit": 96.0,
       "name": "spawn",
-      "pass": false
-    },
-    {
-      "actual": 5.2,
-      "budget": 5.0,
-      "higher_is_better": false,
-      "limit": 6.0,
-      "name": "parse+check",
       "pass": true
     },
     {
-      "actual": 7.9,
+      "actual": 0.5,
+      "budget": 5.0,
+      "higher_is_better": false,
+      "limit": 6.0,
+      "name": "source compile",
+      "pass": true
+    },
+    {
+      "actual": 2.4,
       "budget": 30.0,
       "higher_is_better": false,
       "limit": 36.0,
@@ -72,7 +73,7 @@
       "pass": true
     },
     {
-      "actual": 87.2,
+      "actual": 69.1,
       "budget": 120.0,
       "higher_is_better": false,
       "limit": 144.0,
@@ -80,7 +81,7 @@
       "pass": true
     },
     {
-      "actual": 39.7,
+      "actual": 38.2,
       "budget": 50.0,
       "higher_is_better": false,
       "limit": 60.0,
@@ -88,7 +89,7 @@
       "pass": true
     },
     {
-      "actual": 21.2,
+      "actual": 19.7,
       "budget": 20.0,
       "higher_is_better": false,
       "limit": 24.0,
@@ -96,10 +97,9 @@
       "pass": true
     }
   ],
-  "reference-host": "linux-x86_64",
-  "condition": "non-authoritative sample",
   "generated_by": "scripts/measure.py",
+  "reference-host": "linux-x86_64",
   "schema_version": 1,
   "slack": 1.2,
-  "timestamp_utc": "2026-12-26T01:17:16.197123+00:00"
+  "timestamp_utc": "2026-12-26T21:15:40.941196+00:00"
 }

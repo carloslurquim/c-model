@@ -30,7 +30,9 @@ analysis = Analysis(
         "ollama",
         "websockets",
         "cmodel.cli.commands.config",
-        *collect_submodules("cmodel"),
+        *collect_submodules(
+            "cmodel", filter=lambda name: not name.startswith("cmodel._llm.stub")
+        ),
     ],
     hookspath=[],
     hooksconfig={},

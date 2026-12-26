@@ -16,5 +16,3 @@ docs/perf/*.tmp
 /tmp/
 out/
 qa/
-site-dist/
-node_modules/

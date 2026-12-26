@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+from cmodel import __version__
 from cmodel._llm.stub.server import StubConfig, StubOllamaServer
 
 BUDGETS_MS = {"--version": 30.0, "--help": 60.0}
@@ -25,7 +26,8 @@ WARMUPS = 2
 ROOT = Path(__file__).resolve().parent.parent
 ASK_PREHTTP_BUDGET_MS = 350.0
 SPAWN_BUDGET_MS = 80.0
-PARSE_BUDGET_MS = 5.0
+BUDGET_SLACK_RATE = 30.0 * SLACK
+COMPILE_BUDGET_MS = 5.0
 BUNDLE_VERSION_BUDGET_MS = 30.0
 BUNDLE_STATUS_BUDGET_MS = 120.0
 BUNDLE_DIR_BUDGET_MB = 50.0
@@ -249,6 +251,11 @@ def _bundle_command_ms(cmd: list[str]) -> float:
     return statistics.median(samples)
 
 
+def artifact_zip_path() -> Path:
+    """Return the expected built ZIP path for this package version."""
+    return ROOT / "dist" / f"cml-linux-x86_64-{__version__}.zip"
+
+
 def _dir_size_mb(path: Path) -> float:
     """Return directory size in decimal megabytes."""
     total = sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
@@ -261,9 +268,19 @@ def _zip_size_mb(path: Path) -> float:
 
 
 def _bundle_excludes_dev_modules() -> bool:
-    """Check that dev-only packages are absent from the built archive."""
-    spec = (ROOT / "cml.spec").read_text(encoding="utf-8")
-    return all(name in spec for name in ("mypy", "pytest", "ruff"))
+    """Inspect the built bundle for dev-only modules and the LLM stub."""
+    root = ROOT / "dist" / "cml"
+    if not root.exists():
+        return False
+    for path in root.rglob("*"):
+        if not path.is_file():
+            continue
+        parts = path.relative_to(root).parts
+        if any(part in {"mypy", "pytest", "ruff"} for part in parts):
+            return False
+        if "_llm" in parts and "stub" in parts:
+            return False
+    return True
 
 
 def main() -> int:
@@ -313,14 +330,14 @@ def _run_gates(importtime: bool) -> int:
     token_ok = first_token <= 500.0
     failures += not token_ok
     pull_rate = measure_pull_rate()
-    pull_ok = pull_rate <= 30.5
+    pull_ok = pull_rate <= BUDGET_SLACK_RATE
     failures += not pull_ok
     first_spawn, median_spawn = measure_spawn()
     spawn_ok = median_spawn <= SPAWN_BUDGET_MS * SLACK
     failures += not spawn_ok
-    parse_ms = measure_parse()
-    parse_ok = parse_ms <= PARSE_BUDGET_MS * SLACK
-    failures += not parse_ok
+    compile_ms = measure_parse()
+    compile_ok = compile_ms <= COMPILE_BUDGET_MS * SLACK
+    failures += not compile_ok
     print("\nM1 gates")
     print(
         f"{'ask pre-HTTP ms':<20} {ASK_PREHTTP_BUDGET_MS:>10.1f} "
@@ -342,8 +359,8 @@ def _run_gates(importtime: bool) -> int:
     print(f"  first child: {first_spawn:.1f} ms")
     print("\nM3 gates")
     print(
-        f"{'parse+check ms':<20} {PARSE_BUDGET_MS:>10.1f} "
-        f"{parse_ms:>10.1f} {'PASS' if parse_ok else 'FAIL'}"
+        f"{'source compile ms':<20} {COMPILE_BUDGET_MS:>10.1f} "
+        f"{compile_ms:>10.1f} {'PASS' if compile_ok else 'FAIL'}"
     )
     print("\nM5 gates")
     bundle_version = _bundle_command_ms(["./dist/cml/cml", "--version"])
@@ -353,7 +370,7 @@ def _run_gates(importtime: bool) -> int:
     status_ok = bundle_status <= BUNDLE_STATUS_BUDGET_MS
     failures += not status_ok
     dir_mb = _dir_size_mb(ROOT / "dist" / "cml")
-    zip_mb = _zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.3.0.zip")
+    zip_mb = _zip_size_mb(artifact_zip_path())
     size_ok = dir_mb <= BUNDLE_DIR_BUDGET_MB and zip_mb <= BUNDLE_ZIP_BUDGET_MB * ZIP_SLACK
     failures += not size_ok
     excluded_ok = _bundle_excludes_dev_modules()

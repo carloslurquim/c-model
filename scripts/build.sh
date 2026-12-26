@@ -49,6 +49,9 @@ sed -i "s/__CML_VERSION__/$version/" dist/cml/cml
 chmod +x dist/cml/cml
 
 find dist/cml -type f -print0 | sort -z | xargs -0 touch -d "@$SOURCE_DATE_EPOCH"
-zip -q -9 -r -X dist/cml-linux-x86_64-"$version".zip dist/cml
+(
+  cd dist
+  zip -q -9 -r -X cml-linux-x86_64-"$version".zip cml
+)
 du -sh dist/cml
 unzip -l dist/cml-linux-x86_64-"$version".zip | tail -1
