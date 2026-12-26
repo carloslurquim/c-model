@@ -26,10 +26,19 @@ jobs:
       - run: uv audit --locked
       - run: uv run ruff check .
       - run: uv run mypy --strict
-      - run: uv run pytest -q -k "not bundle"
+      - run: uv run pytest -q -ra --cov=cmodel --cov-report=term-missing:skip-covered -k "not bundle"
+      - name: Lint workflows and shell scripts
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - run: actionlint .github/workflows/*.yml
+      - run: shellcheck scripts/*.sh
       - run: ./scripts/build.sh
       - run: uv run python scripts/perf_gate.py --allow-loaded
-      - run: uv run pytest -q -k bundle
+      - run: uv run pytest -q -ra -k bundle
       - name: Scrubbed minimal loop
         run: |
           set -eu
