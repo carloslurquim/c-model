@@ -32,15 +32,19 @@ class ApiServer:
     async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         """Handle one HTTP request."""
         try:
-            request = await reader.readuntil(b"\r\n\r\n")
+            request = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=5)
+            if len(request) > 16 * 1024:
+                raise ValueError("headers too large")
             head = request.decode("utf-8").split("\r\n")
             method, target, _ = head[0].split(" ", 2)
             headers = {
-                key.lower(): value
+                key.lower(): value.strip()
                 for key, value in (line.split(":", 1) for line in head[1:] if ":" in line)
             }
             length = int(headers.get("content-length", "0"))
-            body = await reader.readexactly(length) if length else b""
+            if length < 0 or length > 512 * 1024:
+                raise ValueError("body too large")
+            body = await asyncio.wait_for(reader.readexactly(length), timeout=5) if length else b""
             status, content_type, payload = await self.route(method, target, headers, body)
             if isinstance(payload, bytes):
                 response = payload
@@ -51,7 +55,7 @@ class ApiServer:
                 f"Content-Length: {len(response)}\r\nConnection: close\r\n\r\n".encode()
             )
             writer.write(response)
-        except asyncio.IncompleteReadError, ValueError:
+        except asyncio.IncompleteReadError, asyncio.LimitOverrunError, TimeoutError, ValueError:
             writer.write(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
         finally:
             await writer.drain()
@@ -74,8 +78,11 @@ class ApiServer:
         if method == "GET" and target.startswith("/v1/tasks"):
             return 200, "application/json", {"ok": True, "tasks": []}
         if method == "POST" and target == "/v1/ask":
-            request = json.loads(body or b"{}")
-            if not isinstance(request, dict):
+            try:
+                request = json.loads(body or b"{}")
+            except json.JSONDecodeError, UnicodeDecodeError:
+                return 400, "application/json", {"ok": False}
+            if not isinstance(request, dict) or not isinstance(request.get("prompt"), str):
                 return 400, "application/json", {"ok": False}
             stream = bool(request.get("stream", True))
             if stream:
@@ -84,7 +91,7 @@ class ApiServer:
                     "data: [DONE]\n\n",
                 ]
                 return 200, "text/event-stream", "".join(chunks).encode("utf-8")
-            return 200, "application/json", {"ok": True, "text": "ok"}
+            return 501, "application/json", {"ok": False, "error": {"code": "CML-API-501"}}
         return 404, "application/json", {"ok": False, "error": {"code": "CML-API-404"}}
 
     async def serve(self) -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -72,3 +73,4 @@ def ensure_dirs(paths: Paths) -> None:
         paths.cache_dir,
     ):
         path.mkdir(parents=True, exist_ok=True)
+        os.chmod(path, 0o700)

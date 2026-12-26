@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .._sandbox.manifest import manifest
 from .._sandbox.policy import CapabilitySet
 from ..config import Config
 from ..errors import CmError
@@ -47,15 +48,18 @@ class TaskService:
         store.recover_stale_runs(int(self.clock()))
         for row in store.query("SELECT hash, path FROM scripts"):
             self.scripts[str(row["hash"])] = Path(str(row["path"]))
+        for row in store.query("SELECT hash, caps_json FROM scripts"):
+            self.policies[str(row["hash"])] = json.loads(str(row["caps_json"]))
 
     def register(self, name: str, path: Path, schedule: str, policy: CapabilitySet) -> None:
         """Register a task from a script and its schedule."""
         data = path.read_bytes()
+        policy = manifest(data.decode("utf-8"), path).union(policy)
         script_hash = hashlib.sha256(data).hexdigest()
         self.scripts[script_hash] = path
-        self.policies[script_hash] = policy.audit(script_hash)
+        self.policies[script_hash] = policy.declaration()
         self.store.register_script(
-            script_hash, path, int(path.stat().st_mtime), json.dumps(policy.audit(script_hash))
+            script_hash, path, int(path.stat().st_mtime), json.dumps(policy.declaration())
         )
         self.store.register_task(name, script_hash, schedule, int(self.clock()))
 
@@ -107,14 +111,14 @@ class TaskService:
             id=run_id,
             operation="python.run",
             args=[str(path.resolve())],
-            policy=CapabilitySet(),
+            policy=CapabilitySet.from_mapping(self.policies.get(script_hash, {})),
             limits=self.config.limits,
             script_dir=str(path.parent),
             cwd=str(Path.cwd()),
             timeout_s=self.config.limits.max_wall_ms / 1000,
             landlock_mode=self.config.sandbox.landlock,
             config={"max_llm_calls": self.config.limits.max_llm_calls},
-            strict_sandbox=self.config.sandbox.strict,
+            strict_sandbox=True,
             state_db=str(self.state_db),
             script_hash=script_hash,
         )

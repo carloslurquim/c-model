@@ -56,7 +56,9 @@ def _net_get(request: ScriptRequest) -> dict[str, Any]:
     url = str(request.args[0])
     authorize_net(request.policy, url)
     try:
-        with urllib.request.urlopen(url, timeout=15.0) as response:
+        from ..net import authorized_opener
+
+        with authorized_opener().open(url, timeout=15.0) as response:
             body = response.read(_RESPONSE_CAP + 1)
     except (OSError, urllib.error.URLError, TimeoutError) as exc:
         raise CmError("CM-E504", f"external call failed: {exc}") from exc

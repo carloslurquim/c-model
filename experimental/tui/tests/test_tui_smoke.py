@@ -5,11 +5,16 @@ from __future__ import annotations
 import pytest
 from textual.widgets import DataTable, Input, OptionList, Static, TabbedContent
 
-from cml.tui.app import CmlApp
-from cml.tui.theme import TOKENS, reduced_motion
-from cml.tui.widgets.header import HeaderBar
-from cml.tui.widgets.palette import Palette, fuzzy_match
-from cml.tui.widgets.stream import StreamView
+from experimental.tui.app import CmlApp
+from experimental.tui.theme import TOKENS, reduced_motion
+from experimental.tui.widgets.header import HeaderBar
+from experimental.tui.widgets.palette import Palette, fuzzy_match
+from experimental.tui.widgets.stream import StreamView
+
+
+def _content(widget: object) -> object:
+    """Return widget text across Textual versions."""
+    return getattr(widget, "content", None) or getattr(widget, "_renderable", "")
 
 
 def test_theme_and_reduced_motion() -> None:
@@ -32,7 +37,7 @@ async def test_home_screen_and_both_palettes() -> None:
     async with app.run_test() as pilot:
         await pilot.pause()
         assert app.banner() == "C-MODEL"
-        assert app.query_one("#banner", Static).renderable == "C-MODEL"
+        assert _content(app.query_one("#banner", Static)) == "C-MODEL"
 
         await pilot.press("ctrl+p")
         await pilot.pause()
@@ -68,7 +73,7 @@ async def test_chat_streams_tokens_into_pane() -> None:
 
         await app.stream_chat(chunks())
         await pilot.pause()
-        assert output.renderable == "ab"
+        assert _content(output) == "ab"
         assert app.query_one("#chat-input", Input).placeholder == "Message"
 
 
@@ -91,12 +96,12 @@ async def test_models_scripts_and_settings_screens() -> None:
         await pilot.pause()
         models = app.query_one("#model-list", OptionList)
         assert models.option_count == 1
-        assert "capabilities" in str(app.query_one("#model-capabilities", Static).renderable)
-        assert app.query_one("#script-diagnostics", Static).renderable == (
+        assert "capabilities" in str(_content(app.query_one("#model-capabilities", Static)))
+        assert _content(app.query_one("#script-diagnostics", Static)) == (
             "Enter a .cm path to run it"
         )
         app.run_script("")
-        assert "CM-E201" in str(app.query_one("#script-diagnostics", Static).renderable)
+        assert "CM-E201" in str(_content(app.query_one("#script-diagnostics", Static)))
         settings = app.settings_text()
         assert "agent_loop=1" in settings
         assert "reduced_motion=False" in settings
@@ -114,7 +119,7 @@ async def test_header_reports_model_and_host_placeholders() -> None:
     app = CmlApp(env={"CML_ASCII": "1"}, model="llama3:8b")
     async with app.run_test() as pilot:
         await pilot.pause()
-        header = str(app.query_one(HeaderBar).renderable)
+        header = str(_content(app.query_one(HeaderBar)))
         assert "model: llama3:8b" in header
         assert "CPU" in header
         assert "RAM" in header

@@ -93,7 +93,7 @@ def _schedule(args: argparse.Namespace, context: RuntimeContext, store: Store) -
         if path.suffix != ".py":
             raise CmError(
                 "CM-E708",
-                "scheduled units must be .py; CM is archived in .internal/experimental/cm/",
+                "scheduled units must be .py; legacy CM was archived outside public releases",
             )
         schedule = f'every("{args.every}")' if args.every else f'cron("{args.cron}")'
         name = path.stem

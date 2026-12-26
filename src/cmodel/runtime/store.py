@@ -30,8 +30,6 @@ CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT, ts INTEGER,
   kind TEXT, payload_json TEXT
 );
-CREATE INDEX IF NOT EXISTS events_run_id ON events(run_id);
-CREATE INDEX IF NOT EXISTS runs_task_name ON runs(task_name);
 """
 _RECOVERY_STATES = ("ok", "error", "canceled", "skipped", "interrupted")
 
@@ -42,19 +40,48 @@ class Store:
     def __init__(self, path: Path) -> None:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
+        os.chmod(path.parent, 0o700)
         self.connection = sqlite3.connect(path, timeout=3.0, check_same_thread=False)
+        os.chmod(path, 0o600)
+        for suffix in ("-wal", "-shm"):
+            sidecar = Path(str(path) + suffix)
+            if sidecar.exists():
+                os.chmod(sidecar, 0o600)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA journal_mode=WAL")
         self.connection.execute("PRAGMA busy_timeout=3000")
         self.connection.executescript(_SCHEMA)
-        if "worker_pid" not in {
-            str(row[1]) for row in self.connection.execute("PRAGMA table_info(runs)")
-        }:
-            self.connection.execute("ALTER TABLE runs ADD COLUMN worker_pid INTEGER")
+        row = self.connection.execute("SELECT version FROM schema_version").fetchone()
+        if row is not None and int(row[0]) > _SCHEMA_VERSION:
+            self.connection.close()
+            raise RuntimeError(f"unsupported future store schema: {row[0]}")
+        columns = {str(row[1]) for row in self.connection.execute("PRAGMA table_info(runs)")}
+        additions = {
+            "task_name": "TEXT",
+            "script_hash": "TEXT",
+            "state": "TEXT",
+            "started_at": "INTEGER",
+            "ended_at": "INTEGER",
+            "exit_code": "INTEGER",
+            "error_code": "TEXT",
+            "metrics_json": "TEXT",
+            "worker_pid": "INTEGER",
+        }
+        for name, kind in additions.items():
+            if name not in columns:
+                self.connection.execute(f"ALTER TABLE runs ADD COLUMN {name} {kind}")
+        self.connection.execute("CREATE INDEX IF NOT EXISTS events_run_id ON events(run_id)")
+        self.connection.execute("CREATE INDEX IF NOT EXISTS runs_task_name ON runs(task_name)")
+        self.connection.execute("DELETE FROM schema_version")
         self.connection.execute(
-            "INSERT OR REPLACE INTO schema_version(version) VALUES (?)", (_SCHEMA_VERSION,)
+            "INSERT INTO schema_version(version) VALUES (?)", (_SCHEMA_VERSION,)
         )
         self.connection.commit()
+        os.chmod(path, 0o600)
+        for suffix in ("-wal", "-shm"):
+            sidecar = Path(str(path) + suffix)
+            if sidecar.exists():
+                os.chmod(sidecar, 0o600)
 
     def close(self) -> None:
         """Close the underlying connection."""
@@ -195,9 +222,12 @@ class Store:
                 "DELETE FROM events WHERE id = (SELECT MIN(id) FROM events WHERE run_id = ?)",
                 (run_id,),
             )
+        encoded = json.dumps(payload, separators=(",", ":"))
+        if len(encoded.encode("utf-8")) > 64 * 1024:
+            encoded = json.dumps({"truncated": True}, separators=(",", ":"))
         self.execute(
             "INSERT INTO events(run_id, ts, kind, payload_json) VALUES (?, ?, ?, ?)",
-            (run_id, int(time.time() * 1000), kind, json.dumps(payload, separators=(",", ":"))),
+            (run_id, int(time.time() * 1000), kind, encoded),
         )
 
     def prune(self, *, older_than_days: int = 30, now: int | None = None) -> int:

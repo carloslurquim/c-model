@@ -54,6 +54,48 @@ def test_nested_capabilities_narrow_and_reset(tmp_path: Path) -> None:
     outer()
 
 
+def test_nested_scope_cannot_broaden_permissions(tmp_path: Path) -> None:
+    allowed = tmp_path / "allowed"
+    allowed.write_text("yes", encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.write_text("no", encoding="utf-8")
+
+    @cap(fs_read=[allowed], net=False, exec=False, llm=False, store=False, notify=False)
+    def outer() -> None:
+        @cap(fs_read=[tmp_path], net=True, exec=True, llm=True, store=True, notify=True)
+        def inner() -> None:
+            policy = current_caps()
+            assert policy is not None
+            assert policy.exec is False
+            assert policy.net is False
+            assert policy.llm is False
+            assert policy.store is False
+            assert policy.notify is False
+            assert fs.read_text(allowed) == "yes"
+            with pytest.raises(CmError):
+                fs.read_text(outside)
+
+        inner()
+        assert current_caps() is not None and current_caps().net is False
+
+    outer()
+
+
+def test_nested_async_scope_cannot_broaden() -> None:
+    import asyncio
+
+    @cap(exec=False)
+    async def outer() -> None:
+        @cap(exec=True)
+        async def inner() -> None:
+            assert current_caps() is not None and current_caps().exec is False
+
+        await inner()
+        assert current_caps() is not None and current_caps().exec is False
+
+    asyncio.run(outer())
+
+
 def test_llm_stream_and_chat_history(monkeypatch: pytest.MonkeyPatch) -> None:
     from cmodel import llm
 

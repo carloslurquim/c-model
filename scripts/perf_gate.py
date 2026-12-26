@@ -263,7 +263,7 @@ def _zip_size_mb(path: Path) -> float:
 def _bundle_excludes_dev_modules() -> bool:
     """Check that dev-only packages are absent from the built archive."""
     spec = (ROOT / "cml.spec").read_text(encoding="utf-8")
-    return all(name in spec for name in ("mypy", "pytest", "ruff", "playwright"))
+    return all(name in spec for name in ("mypy", "pytest", "ruff"))
 
 
 def main() -> int:

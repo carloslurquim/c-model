@@ -2,7 +2,8 @@
 
 `cmodel` is the importable Python 3 library. `cml` remains the CLI and runs
 Python scripts in a sandboxed child. CM is archived in
-`.internal/experimental/cm/` and is not part of the default package.
+`.internal/experimental/cm/` in the development workspace and is not part of
+the default package or public clone.
 
 ## Library mode
 
@@ -32,6 +33,12 @@ Scripts execute top-to-bottom with `__name__ == "__main__"`. Only stdlib and
 `@cap` scope; missing declarations fail with CM-E706. The child has a
 restricted environment, resource limits, audit records, and the configured
 Landlock/seccomp enforcement.
+
+Declarations must be static literals so the parent can build a kernel policy
+before execution. Nested scopes can only narrow parent permissions. Runner
+execution fails with CM-E702 when active Landlock enforcement is unavailable;
+stdlib and private `cmodel` imports are not claimed to be safe on their own.
+Use library mode for trusted application code that needs unrestricted Python.
 
 ```python
 from cmodel import cap, fs

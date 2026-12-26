@@ -6,14 +6,12 @@ import argparse
 import hashlib
 import json
 import logging
-import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from ..._sandbox.policy import CapabilitySet
+from ..._sandbox.manifest import manifest
 from ...app import RuntimeContext
-from ...config import strict_sandbox
 from ...errors import CM_EXIT_CODES, CmError
 from ...logging import log_event
 from ...runtime.protocol import ScriptRequest
@@ -23,12 +21,12 @@ from .. import style
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     if args.command == "repl":
-        raise CmError("CM-E708", "CM repl is archived in .internal/experimental/cm/")
+        raise CmError("CM-E708", "CM repl was archived; use a Python script")
     path = Path(args.path)
     if path.suffix != ".py":
         raise CmError(
             "CM-E708",
-            "only .py scripts are supported; CM is archived in .internal/experimental/cm/",
+            "only .py scripts are supported; legacy CM was archived outside public releases",
         )
     data = path.read_bytes()
     if len(data) > 512 * 1024:
@@ -40,12 +38,12 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         id=script_hash[:12],
         operation="python.run",
         args=[str(path.resolve())],
-        policy=CapabilitySet(),
+        policy=manifest(data.decode("utf-8"), path),
         limits=context.config.limits,
         script_dir=str(path.resolve().parent),
         cwd=str(Path.cwd()),
         timeout_s=args.timeout or context.config.limits.max_wall_ms / 1000,
-        strict_sandbox=strict_sandbox(args, context.config, os.environ),
+        strict_sandbox=True,
         landlock_mode=context.config.sandbox.landlock,
         config={"model": context.config.core.model, "ollama_host": context.config.ollama.host},
         state_db=str(context.paths.state_db),

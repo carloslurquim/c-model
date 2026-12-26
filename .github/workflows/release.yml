@@ -12,18 +12,30 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-      - run: uv sync --all-groups
+      - run: uv sync --locked --all-groups
+      - run: uv audit --locked
       - run: uv run ruff check .
       - run: uv run mypy --strict
       - run: uv run pytest -q -k "not bundle"
       - run: ./scripts/build.sh
+      - run: uv run python scripts/perf_gate.py --allow-loaded
       - run: uv run pytest -q -k bundle
+      - name: Scrubbed minimal loop
+        run: |
+          set -eu
+          mkdir -p /tmp/cml-min
+          for command in --version --help status doctor; do
+            env -i PATH=/usr/bin:/bin HOME=/tmp/cml-min LANG=C ./dist/cml/cml "$command" >/dev/null
+          done
+          env -i PATH=/usr/bin:/bin HOME=/tmp/cml-min LANG=C ./dist/cml/cml config path >/dev/null
+          env -i PATH=/usr/bin:/bin HOME=/tmp/cml-min LANG=C ./dist/cml/cml config show >/dev/null
       - run: uv run python scripts/collect_build_metrics.py
       - run: uv run python scripts/render_metrics_svg.py
+      - run: uv run python scripts/build_site.py
       - run: cp dist/metrics-latest.svg "dist/cml-metrics-${GITHUB_REF_NAME#v}.svg"
       - name: Extract changelog section
         run: |
@@ -33,6 +45,7 @@ jobs:
             /^## / { flag=0 }
             flag
           ' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -42,3 +55,9 @@ jobs:
             dist/cml-metrics-*.svg \
             --title "${GITHUB_REF_NAME}" \
             --notes-file release-notes.md
+      - name: Asset checksums
+        run: sha256sum dist/cml-linux-x86_64-*.zip dist/cml-metrics-*.svg > dist/SHA256SUMS
+      - name: Upload checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" dist/SHA256SUMS

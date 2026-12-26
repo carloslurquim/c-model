@@ -82,7 +82,7 @@ See [performance budgets and estimates](docs/performance.md) or the
 
 - Capabilities deny filesystem, network, LLM, exec, environment, and browser access by default.
 - Scripts run in spawned children with resource limits and audit records.
-- Landlock degradation retains interpreter capability checks and resource limits; strict mode fails closed.
+- Python runner execution fails closed when active Landlock enforcement is unavailable; trusted library mode is unsandboxed.
 
 See the [security model](docs/security.md) for enforcement states and error codes.
 

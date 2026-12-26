@@ -46,3 +46,7 @@ def test_site_discovers_documents_and_rewrites_links(tmp_path: Path) -> None:
     assert "__README__" in (tmp_path / "site/index.html").read_text(encoding="utf-8")
     assert (output / "index.html").stat().st_size > 1000
     assert (output / "docs/docs-new.html").stat().st_size < 1000
+    assert 'src="assets/docs/banner.png"' in (output / "index.html").read_text(encoding="utf-8")
+    assert 'href="assets/LICENSE"' in (output / "index.html").read_text(encoding="utf-8")
+    assert (output / "assets/LICENSE").is_file()
+    assert (output / "assets/docs/perf/data.json").is_file()

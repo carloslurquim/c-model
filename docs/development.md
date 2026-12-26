@@ -26,6 +26,7 @@ uv run python scripts/render_metrics_svg.py
 ```
 
 The TUI is parked under `experimental/tui/` and is not shipped.
-CM sources and tests are archived under `.internal/experimental/cm/`; they are
-not imported, packaged, or run in CI. The import package is `cmodel`; the CLI
+CM sources and tests were archived under `.internal/experimental/cm/` in the
+development workspace; that ignored archive is not present in public clones.
+They are not imported, packaged, or run in CI. The import package is `cmodel`; the CLI
 binary remains `cml`.

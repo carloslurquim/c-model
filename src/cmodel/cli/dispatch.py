@@ -34,7 +34,6 @@ _COMMANDS = {
     "experiments": "experiments",
     "serve": "serve",
     "doctor": "doctor",
-    "install": "install",
     "config": "config",
     "status": "status",
     "temp": "doctor",

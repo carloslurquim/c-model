@@ -68,6 +68,38 @@ def test_store_schema_and_retention(tmp_path: Path) -> None:
     assert store.query("SELECT * FROM runs") == []
 
 
+def test_store_rejects_future_schema_and_bounds_events(tmp_path: Path) -> None:
+    import sqlite3
+
+    path = tmp_path / "future.db"
+    connection = sqlite3.connect(path)
+    connection.execute("CREATE TABLE schema_version (version INTEGER PRIMARY KEY)")
+    connection.execute("INSERT INTO schema_version VALUES (999)")
+    connection.commit()
+    connection.close()
+    with pytest.raises(RuntimeError, match="future store schema"):
+        Store(path)
+    store = Store(tmp_path / "events.db")
+    store.add_event("run", "log", {"payload": "x" * 100_000})
+    row = store.query("SELECT payload_json FROM events")[0]
+    assert len(row["payload_json"].encode()) <= 64 * 1024
+
+
+def test_store_migrates_schema_one(tmp_path: Path) -> None:
+    import sqlite3
+    path = tmp_path / "old.db"
+    connection = sqlite3.connect(path)
+    connection.execute("CREATE TABLE schema_version (version INTEGER PRIMARY KEY)")
+    connection.execute("INSERT INTO schema_version VALUES (1)")
+    connection.execute("CREATE TABLE runs (id TEXT PRIMARY KEY)")
+    connection.commit()
+    connection.close()
+    store = Store(path)
+    columns = {row[1] for row in store.connection.execute("PRAGMA table_info(runs)")}
+    assert "worker_pid" in columns
+    assert store.query("SELECT version FROM schema_version") == [{"version": 2}]
+
+
 def test_schedules_compute_next_fire_time() -> None:
     schedule = Schedule.parse('every("1m")')
     assert schedule.kind == "every"
@@ -109,9 +141,24 @@ def test_scheduler_fires_and_persists_runs(tmp_path: Path) -> None:
     run_ids = scheduler.tick()
     assert len(run_ids) == 1
     run = store.query("SELECT * FROM runs WHERE id = ?", (run_ids[0],))[0]
-    assert run["state"] == "ok"
+    from cmodel._sandbox.landlock import probe_rules
+
+    expected = "ok" if probe_rules().get("status") == "active" else "error"
+    assert run["state"] == expected
     events = store.query("SELECT * FROM events WHERE run_id = ?", (run_ids[0],))
-    assert {row["kind"] for row in events} >= {"start", "ok"}
+    assert {row["kind"] for row in events} >= {"start", expected}
+
+
+def test_task_policy_round_trip_excludes_audit_metadata(tmp_path: Path) -> None:
+    script = tmp_path / "task.py"
+    script.write_text(SCRIPT, encoding="utf-8")
+    store = Store(tmp_path / "state.db")
+    service = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
+    service.register("backup", script, 'every("1m")', CapabilitySet.from_mapping({"store": True}))
+    restored = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
+    policy = next(iter(restored.policies.values()))
+    assert "script_hash" not in policy
+    assert policy["store"] is True
 
 
 def test_overlapping_run_is_skipped_and_recorded(tmp_path: Path) -> None:

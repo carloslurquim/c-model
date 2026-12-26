@@ -14,5 +14,5 @@ class StreamView(Static):
 
     def append_delta(self, delta: str) -> None:
         """Append one coalesced token batch."""
-        current = str(self.renderable or "")
+        current = str(getattr(self, "content", None) or "")
         self.update(current + delta)

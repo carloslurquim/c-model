@@ -268,7 +268,7 @@ def load_config(
     *,
     create: bool = True,
 ) -> Config:
-    """Load defaults, then TOML, then CML_* environment overrides."""
+    """Load defaults, TOML, CML_*, then CMODEL_* environment overrides."""
     environment = os.environ if env is None else env
     config_path = path if path is not None else resolve_paths(environment).config_file
     raw = _read_toml(config_path, create)
@@ -288,7 +288,8 @@ def load_config(
             sections[section][key] = _validate(section, key, value, expected)
     for section, values in sections.items():
         for key, current in values.items():
-            env_key = f"CML_{section.upper()}_{key.upper()}"
+            suffix = f"{section.upper()}_{key.upper()}"
+            env_key = f"CMODEL_{suffix}" if f"CMODEL_{suffix}" in environment else f"CML_{suffix}"
             if env_key not in environment:
                 continue
             coerced = _coerce_env(environment[env_key], type(current), f"{section}.{key}")
@@ -344,6 +345,12 @@ def set(key: str, value: object) -> None:
     section, separator, name = key.partition(".")
     if not separator or not section or not name:
         raise ValueError("config key must be section.name")
+    if section not in _DEFAULTS:
+        raise _unknown("core", key)
+    if name not in asdict(_DEFAULTS[section]):
+        raise _unknown(section, name)
+    expected = type(getattr(_DEFAULTS[section], name))
+    value = _validate(section, name, value, expected)
     target = path()
     lines = target.read_text(encoding="utf-8").splitlines() if target.exists() else []
     header = f"[{section}]"
@@ -362,5 +369,12 @@ def set(key: str, value: object) -> None:
                 break
         else:
             lines.insert(start, entry)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    target.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(target.parent, 0o700)
+    temporary = target.with_name(f".{target.name}.{os.getpid()}.tmp")
+    try:
+        temporary.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import threading
 from collections.abc import AsyncIterator, Iterator
 from typing import Any, Protocol
@@ -65,20 +66,58 @@ def _provider() -> OllamaProvider:
 def _iterate(source: AsyncIterator[str]) -> Iterator[str]:
     import queue
 
-    pending: queue.Queue[str | None] = queue.Queue()
+    pending: queue.Queue[tuple[bool, object]] = queue.Queue(maxsize=16)
+    loop = asyncio.new_event_loop()
+    stopped = threading.Event()
+
+    async def emit(item: tuple[bool, object]) -> None:
+        while not stopped.is_set():
+            try:
+                pending.put_nowait(item)
+                return
+            except queue.Full:
+                await asyncio.sleep(0.01)
 
     async def consume() -> None:
-        async for text in source:
-            loop.call_soon_threadsafe(pending.put_nowait, text)
-        loop.call_soon_threadsafe(pending.put_nowait, None)
+        try:
+            async for text in source:
+                await emit((True, text))
+        except BaseException as exc:
+            await emit((False, exc))
+        finally:
+            await emit((False, None))
 
-    loop = asyncio.new_event_loop()
-    thread = threading.Thread(target=lambda: loop.run_until_complete(consume()), daemon=True)
+    def work() -> None:
+        try:
+            loop.run_until_complete(consume())
+        except asyncio.CancelledError:
+            pass
+        finally:
+            with contextlib.suppress(asyncio.CancelledError):
+                loop.run_until_complete(loop.shutdown_asyncgens())
+            loop.close()
+
+    thread = threading.Thread(target=work, daemon=True)
     thread.start()
     try:
-        while (text := pending.get()) is not None:
-            yield text
+        while True:
+            try:
+                success, value = pending.get(timeout=0.05)
+            except queue.Empty:
+                if not thread.is_alive():
+                    raise RuntimeError("LLM stream worker stopped without a result") from None
+                continue
+            if value is None:
+                break
+            if not success:
+                assert isinstance(value, BaseException)
+                raise value
+            assert isinstance(value, str)
+            yield value
     finally:
+        stopped.set()
+        if loop.is_running():
+            loop.call_soon_threadsafe(lambda: [task.cancel() for task in asyncio.all_tasks(loop)])
         thread.join()
 
 

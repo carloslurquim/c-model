@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -112,6 +112,59 @@ class CapabilitySet:
         """Return True when the named boolean capability is granted."""
         value = getattr(self, capability, False)
         return value if isinstance(value, bool) else bool(value)
+
+    def declaration(self) -> dict[str, Any]:
+        """Return only fields accepted by from_mapping, excluding audit metadata."""
+        return {name: getattr(self, name) for name in _KEYS}
+
+    def union(self, other: CapabilitySet) -> CapabilitySet:
+        """Return the maximum permissions declared by static scopes."""
+        values: dict[str, Any] = {}
+        for item in fields(self):
+            left = getattr(self, item.name)
+            right = getattr(other, item.name)
+            if item.name in {"fs_read", "fs_write", "env_read"}:
+                values[item.name] = tuple(dict.fromkeys((*left, *right)))
+            elif item.name == "net":
+                if left is True or right is True:
+                    values[item.name] = True
+                else:
+                    values[item.name] = tuple(dict.fromkeys((*(left or ()), *(right or ()))))
+            else:
+                values[item.name] = left or right
+        return CapabilitySet(**values)
+
+    def intersect(self, other: CapabilitySet, base: Path) -> CapabilitySet:
+        """Narrow a nested scope without granting new roots or capabilities."""
+        values: dict[str, Any] = {}
+        for item in fields(self):
+            name = item.name
+            left = getattr(self, name)
+            right = getattr(other, name)
+            if name in {"fs_read", "fs_write", "env_read"}:
+                outer = _roots(left, base)
+                narrowed: list[str] = []
+                for root in _roots(right, base):
+                    for parent in outer:
+                        if root == parent or root.is_relative_to(parent):
+                            narrowed.append(str(root))
+                        elif parent.is_relative_to(root):
+                            narrowed.append(str(parent))
+                values[name] = tuple(dict.fromkeys(narrowed))
+            elif name == "net":
+                if left is False:
+                    values[name] = False
+                elif left is True:
+                    values[name] = right
+                elif right is True:
+                    values[name] = left
+                elif right is False:
+                    values[name] = False
+                else:
+                    values[name] = tuple(host for host in right if host in left)
+            else:
+                values[name] = left and right
+        return CapabilitySet(**values)
 
 
 DENY_ALL = CapabilitySet()

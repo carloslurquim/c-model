@@ -49,7 +49,7 @@ prints a summary line when it completes.
 ## Script commands
 
 `run` executes a `.py` file top-to-bottom in a spawned child. CM and its repl
-are archived in `.internal/experimental/cm/`; legacy paths fail with CM-E708.
+were archived in the development workspace; legacy paths fail with CM-E708.
 `sandbox` runs an arbitrary command under policy. `experiments` manages flags.
 
 ## Task commands

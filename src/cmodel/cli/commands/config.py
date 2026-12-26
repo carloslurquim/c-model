@@ -13,7 +13,7 @@ def run(args: Namespace, context: RuntimeContext) -> int:
     """Print the config path or the default TOML document."""
     action = getattr(args, "action", None) or "path"
     if action == "path":
-        style.console().print(style.accent(context.paths.config_file))
+        print(context.paths.config_file)
         return 0
     if action == "show":
         for line in default_toml().splitlines():

@@ -162,6 +162,7 @@ def _worker_main(connection: Any) -> None:
             strict=request.strict_sandbox,
             mode=request.landlock_mode,
             extra_exec=tuple(Path(item) for item in request.extra_exec),
+            state_db=Path(request.state_db) if request.state_db else None,
         )
         sandbox_status.update(apply_rlimits(limits))
         _send(connection, "Caps", status=sandbox_status)

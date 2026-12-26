@@ -99,6 +99,8 @@ class _PathBeneathAttr(ctypes.Structure):
 class _NetPortAttr(ctypes.Structure):
     """A Landlock TCP port rule."""
 
+    _pack_ = 1
+    _layout_ = "ms"
     _fields_ = [("allowed_access", c_uint64), ("port", c_uint16)]
 
 
@@ -109,7 +111,7 @@ def _syscall(number: int, *args: Any) -> int:
     syscall.restype = c_long
     syscall.argtypes = (c_long, c_void_p, c_size_t, c_int)
     if number == _ADD_RULE:
-        syscall.argtypes = (c_long, c_int, c_int, c_void_p, c_size_t)
+        syscall.argtypes = (c_long, c_int, c_int, c_void_p, c_int)
     elif number == _RESTRICT:
         syscall.argtypes = (c_long, c_int)
     return int(syscall(number, *args))
@@ -127,6 +129,9 @@ def _runtime_roots() -> tuple[Path, ...]:
     for value in (sys.prefix, sys.base_prefix, getattr(sys, "_MEIPASS", None)):
         if isinstance(value, str):
             candidates.add(Path(value))
+    package = globals().get("__file__")
+    if isinstance(package, str):
+        candidates.add(Path(package).resolve().parent.parent)
     candidates.add(Path(sys.executable).parent)
     roots = {path.resolve(strict=False) for path in candidates if path.exists()}
     return tuple(sorted(roots))
@@ -149,10 +154,7 @@ def _add_path(ruleset_fd: int, path: Path, access: int, handled: int) -> bool:
     fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
     try:
         attr = _PathBeneathAttr(allowed, fd)
-        return (
-            _syscall(_ADD_RULE, ruleset_fd, _PATH_BENEATH, ctypes.byref(attr), ctypes.sizeof(attr))
-            >= 0
-        )
+        return _syscall(_ADD_RULE, ruleset_fd, _PATH_BENEATH, ctypes.byref(attr), 0) >= 0
     finally:
         os.close(fd)
 
@@ -165,6 +167,17 @@ def _host_paths(extra_exec: Sequence[Path]) -> tuple[Path, ...]:
         if candidate.exists():
             paths.add(candidate.resolve(strict=False))
     return tuple(sorted(paths))
+
+
+def _ancestors(paths: set[Path]) -> set[Path]:
+    """Return parent directories that must be traversable to reach paths."""
+    parents: set[Path] = set()
+    for path in paths:
+        for parent in path.parents:
+            if str(parent) == "/":
+                break
+            parents.add(parent)
+    return parents
 
 
 def _ruleset_attr_size(abi: int) -> int:
@@ -216,6 +229,7 @@ def apply(
     strict: bool = False,
     mode: str = "auto",
     extra_exec: Sequence[Path] = (),
+    state_db: Path | None = None,
     probe: Callable[[], dict[str, Any]] = probe_rules,
 ) -> dict[str, Any]:
     """Restrict the current process and return the enforcement status."""
@@ -282,6 +296,8 @@ def apply(
         read_roots = set(_roots(policy.fs_read, script_dir))
         write_roots = set(_write_roots(policy, script_dir))
         exec_roots = set(_host_paths(extra_exec))
+        if policy.store and state_db is not None:
+            write_roots.add(state_db.resolve(strict=False).parent)
         rule_paths: dict[Path, int] = {}
         for root in _runtime_roots():
             rule_paths[root] = rule_paths.get(root, 0) | _READ_ACCESS
@@ -292,7 +308,9 @@ def apply(
         for root in exec_roots:
             rule_paths[root] = rule_paths.get(root, 0) | _EXEC_ACCESS
         for root in (script_dir.resolve(strict=False), cwd.resolve(strict=False)):
-            rule_paths[root] = rule_paths.get(root, 0) | _TRAVERSE_ACCESS
+            rule_paths[root] = rule_paths.get(root, 0) | _READ_ACCESS
+        for parent in _ancestors(set(rule_paths)):
+            rule_paths[parent] = rule_paths.get(parent, 0) | _TRAVERSE_ACCESS
         added = 0
         for path, access in rule_paths.items():
             added += int(_add_path(ruleset_fd, path, access, handled))
@@ -303,7 +321,7 @@ def apply(
                 ruleset_fd,
                 _NET_PORT,
                 ctypes.byref(net_attr),
-                ctypes.sizeof(net_attr),
+                0,
             )
         status["rules"] = added
         if added == 0:

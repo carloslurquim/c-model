@@ -43,10 +43,11 @@ def rewrite_links(rendered: str, source: Path, root: Path) -> str:
             route = "#/docs/" + slug_for(root / resolved, root)
             target = route + ("#" + suffix if suffix else "")
         elif path and not path.startswith("data:"):
-            target = "#/asset/" + target
+            resolved = (source.parent / path).resolve().relative_to(root)
+            target = "assets/" + resolved.as_posix()
         return f'{prefix}{target}"'
 
-    return re.sub(r'(href=")([^"]+)"', replace, rendered)
+    return re.sub(r'((?:href|src)=")([^"]+)"', replace, rendered)
 
 
 def check_links(paths: list[Path], root: Path) -> None:
@@ -76,6 +77,7 @@ def build(root: Path, output: Path) -> None:
     (output / "assets").mkdir()
     index = []
     fragments: dict[str, str] = {}
+    assets: set[Path] = set()
     for path in documents:
         slug = slug_for(path, root)
         title = next(
@@ -87,6 +89,8 @@ def build(root: Path, output: Path) -> None:
             slug,
         )
         fragment = rewrite_links(MARKDOWN.render(path.read_text(encoding="utf-8")), path, root)
+        for target in re.findall(r'(?:href|src)="(assets/[^"]+)"', fragment):
+            assets.add(root / target.removeprefix("assets/"))
         (output / "docs" / f"{slug}.html").write_text(fragment, encoding="utf-8")
         fragments[slug] = fragment
         index.append({"slug": slug, "title": title})
@@ -96,10 +100,26 @@ def build(root: Path, output: Path) -> None:
         template.replace("__README__", fragments["readme"]), encoding="utf-8"
     )
     shutil.copy2(root / "site/style.css", output / "style.css")
-    shutil.copy2(root / "docs/banner.png", output / "assets/banner.png")
-    for source in (root / "docs/perf/charts").glob("*.svg"):
-        shutil.copy2(source, output / "assets" / source.name)
+    for source in sorted(assets):
+        target = output / "assets" / source.relative_to(root)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    check_output(output)
     print(f"site built: {len(documents)} documents, {output}")
+
+
+def check_output(output: Path) -> None:
+    """Fail when a generated local link or asset is absent from the site."""
+    missing: list[str] = []
+    for page in output.rglob("*.html"):
+        for target in re.findall(r'(?:href|src)="([^"]+)"', page.read_text(encoding="utf-8")):
+            if target.startswith(("http:", "https:", "#", "data:")):
+                continue
+            path = target.split("#", 1)[0]
+            if path and not (output / path).is_file():
+                missing.append(f"{page.relative_to(output)}: {target}")
+    if missing:
+        raise SystemExit("broken generated assets:\n" + "\n".join(missing))
 
 
 def main() -> int:

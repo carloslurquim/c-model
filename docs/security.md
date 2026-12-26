@@ -2,10 +2,26 @@
 
 C-Model checks capabilities at call time. Python runner scripts execute in
 spawned children with a minimal environment, rlimits, and audit records.
+Before execution, a static AST manifest collects literal `@cap` declarations;
+Landlock receives their union. Nested scopes intersect with the parent and
+cannot broaden it. Dynamic decorator values are rejected.
+
+Runner mode requires active Landlock filesystem enforcement. Unavailable,
+degraded, or disabled enforcement fails closed with CM-E702, even when strict
+mode is off. This is necessary because Python stdlib and internal modules are
+not a security boundary: direct `open`, `pathlib`, `os`, `ctypes`, sockets, or
+subprocess calls cannot be contained by wrapper checks alone. Trusted library
+mode (`import cmodel` in an application) is intentionally unsandboxed.
+
+Network hostname allowlists are interpreter-level only and are rejected in
+runner mode because Landlock cannot enforce hostnames or DNS resolution.
+Denied TCP is kernel-enforced where the host supports Landlock network rules.
 `PR_SET_NO_NEW_PRIVS` is set before Landlock or seccomp. Failure is fatal with
 CM-E704.
 
-Sandbox strictness uses one order: CLI flag, environment, TOML, then default.
+The explicit `cml sandbox` command retains strictness precedence: CLI flag,
+environment, TOML, then default. Python runner and scheduled Python units
+always require active enforcement.
 Capability denials fail with CM-E401 through CM-E407 and
 are never reported as sandbox errors.
 
@@ -19,9 +35,9 @@ transaction, so two schedulers cannot both execute the same task.
 
 | State | Recorded value | Behavior |
 | --- | --- | --- |
-| Disabled by config | `landlock: disabled` | No kernel call; interpreter checks and rlimits remain |
-| ABI unavailable | `landlock: unavailable` | Interpreter checks, rlimits, optional seccomp remain |
-| Ruleset or rules rejected | `landlock: degraded` with errno | Interpreter checks, rlimits, optional seccomp remain |
+| Disabled by config | `landlock: disabled` | Python runner fails closed with CM-E702 |
+| ABI unavailable | `landlock: unavailable` | Python runner fails closed with CM-E702 |
+| Ruleset or rules rejected | `landlock: degraded` with errno | Python runner fails closed with CM-E702 |
 | Rules accepted | `landlock: active abi N` | Kernel FS/TCP rules active |
 | Strict mode with degradation | CM-E702 | Fail closed before script work |
 | Strict mode with disabled config | CM-E701 | Fail closed before script work |
@@ -30,13 +46,13 @@ Seccomp is optional. When libseccomp is missing, the audit event records
 `seccomp: unavailable` and does not claim enforcement. When active, the filter
 is installed before the script runs.
 
-Capability denial is always `CM-E401` through `CM-E406`. It is never masked by
+Capability denial is `CM-E401` through `CM-E407`. It is never masked by
 a sandbox status. Audit events record script hash, capability decisions,
 timestamps, enforcement status, and error codes. Secret values are not logged
 by default.
 
 `CML-E010` reports a feature gated behind an experiment flag. It exits 3.
-`CM-E702` remains reserved for sandbox policy rejection in strict mode.
+`CM-E702` reports sandbox policy rejection or unavailable required enforcement.
 
 | Code | Meaning | Exit |
 | --- | --- | --- |

@@ -10,10 +10,14 @@ from pathlib import Path
 
 def ensure_token(path: Path) -> str:
     """Create or read the API token with owner-only permissions."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink():
+        raise ValueError("API token path must not be a symlink")
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(path.parent, 0o700)
     if not path.exists():
-        path.write_text(secrets.token_urlsafe(32), encoding="utf-8")
-        os.chmod(path, 0o600)
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(secrets.token_urlsafe(32))
     token = path.read_text(encoding="utf-8").strip()
     if path.stat().st_mode & 0o077:
         os.chmod(path, 0o600)

@@ -40,6 +40,25 @@ def get(url: str, *, headers: dict[str, str] | None = None, timeout_s: float | N
     return _request(url, headers=headers, timeout_s=timeout_s).decode("utf-8")
 
 
+def authorized_opener() -> urllib.request.OpenerDirector:
+    """Return an opener that authorizes every redirect target."""
+
+    class Redirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(
+            self,
+            req: urllib.request.Request,
+            fp: IO[bytes],
+            code: int,
+            msg: str,
+            headers: HTTPMessage,
+            newurl: str,
+        ) -> urllib.request.Request | None:
+            require_cap("net", newurl)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    return urllib.request.build_opener(Redirect)
+
+
 def post_json(
     url: str,
     payload: dict[str, object],

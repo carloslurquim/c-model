@@ -6,6 +6,28 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- Python runner uses static capability manifests for kernel preflight and fails closed when active Landlock enforcement is unavailable.
+- Nested capability scopes intersect with parent permissions; jobs require exec capability.
+- API framing, token creation, local file permissions, and network redirects are hardened.
+
+### Fixed
+
+- Landlock rule installation passes zero flags and trusts the package root, script directory, state database, and path ancestors so active enforcement works on Linux.
+- API bearer authentication strips HTTP header whitespace, accepting tokens over a real socket connection.
+- `config path` prints the complete path without terminal line wrapping.
+- LLM iterator propagates errors and cleans up worker threads on early close.
+- `CMODEL_*` precedence, validated atomic config writes, scheduler policy restoration, and SQLite migrations.
+- Documentation site copies and validates every referenced local asset.
+- Release workflow runs the complete validation path and rejects empty release notes.
+
+### Changed
+
+- Documentation distinguishes trusted library mode from kernel-enforced runner mode and corrects CM archive availability.
+- GitHub Actions are pinned to reviewed immutable SHAs; Dependabot uses `uv`.
+- Unused Playwright extra removed; site Markdown parser is an explicit dev dependency.
+
 - Plan an agent loop behind the agent_loop experiment flag.
 - Plan a Python plugin runtime behind the python_plugins experiment flag.
 - Plan remote tools behind the remote_tools experiment flag.

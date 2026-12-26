@@ -79,3 +79,30 @@ def test_strict_sandbox_precedence(tmp_path: Path) -> None:
     assert strict_sandbox(args, config, {"CML_SANDBOX_STRICT": "false"}) is False
     args.strict_sandbox = True
     assert strict_sandbox(args, config, {"CML_SANDBOX_STRICT": "false"}) is True
+
+
+def test_cmodel_environment_precedence_and_validated_atomic_set(tmp_path: Path) -> None:
+    import pytest
+
+    from cmodel.config import get, load_config, set
+    from cmodel.errors import ConfigError
+
+    target = tmp_path / "cml" / "cml.toml"
+    target.parent.mkdir()
+    target.write_text('# retained\n[core]\nmodel = "base"\n', encoding="utf-8")
+    config = load_config(
+        target, {"CML_CORE_MODEL": "legacy", "CMODEL_CORE_MODEL": "current"}, create=False
+    )
+    assert config.core.model == "current"
+    import os
+    from unittest.mock import patch
+
+    with patch.dict(os.environ, {"XDG_CONFIG_HOME": str(tmp_path), "HOME": str(tmp_path)}):
+        set("core.num_predict", 42)
+        assert get("core.num_predict") == 42
+        assert "# retained" in target.read_text(encoding="utf-8")
+        assert target.stat().st_mode & 0o077 == 0
+        with pytest.raises(ConfigError):
+            set("core.num_predict", 0)
+        with pytest.raises(ConfigError):
+            set("core.unknown", True)

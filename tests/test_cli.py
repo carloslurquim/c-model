@@ -315,6 +315,16 @@ def test_api_token_file_permissions_and_auth(tmp_path: Path) -> None:
     assert not authorized(None, "secret")
 
 
+def test_api_token_rejects_symlink(tmp_path: Path) -> None:
+    import pytest
+    target = tmp_path / "target"
+    target.write_text("secret", encoding="utf-8")
+    link = tmp_path / "token"
+    link.symlink_to(target)
+    with pytest.raises(ValueError):
+        ensure_token(link)
+
+
 def test_experiments_toggle_and_default(env: dict[str, str], config_path: Path) -> None:
     listed = run_cml(config_path, env, "experiments", "list")
     assert "agent_loop" in listed.stdout

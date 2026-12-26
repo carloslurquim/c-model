@@ -26,7 +26,9 @@ def cap(**capabilities: object) -> Callable[[Callable[P, R]], Callable[P, R]]:
         value = values.get(key)
         if isinstance(value, list):
             values[key] = [str(item) for item in value]
-    policy = CapabilitySet.from_mapping(values)
+    declared = CapabilitySet.from_mapping(values)
+    parent = _CAPS.get()
+    policy = declared if parent is None else parent.intersect(declared, _BASE.get() or Path.cwd())
 
     def decorator(function: Callable[P, R]) -> Callable[P, R]:
         if inspect.iscoroutinefunction(function):

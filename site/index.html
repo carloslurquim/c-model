@@ -1,29 +1,33 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C-Model</title><link rel="stylesheet" href="style.css"></head>
-<body><header><a href="#/">C-Model</a><span>Linux CLI · local AI · CM automation</span></header>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="C-Model Python scripting and CLI documentation"><title>C-Model documentation</title><link rel="stylesheet" href="style.css"></head>
+<body><a class="skip" href="#content">Skip to content</a><header><a href="#/">C-Model</a><span>Linux CLI · local AI · Python automation</span></header>
 <div class="layout"><aside><strong>Documentation</strong><nav id="docs"></nav></aside><main id="content">__README__</main></div>
 <script>
 const content = document.getElementById('content');
 const root = content.innerHTML;
-function route() {
+async function route() {
   const match = location.hash.match(/^#\/docs\/([a-z0-9-]+)$/);
   if (!match) { content.innerHTML = root; window.scrollTo(0, 0); return; }
-  fetch('docs/' + match[1] + '.html').then(response => {
+  content.setAttribute('aria-busy', 'true');
+  try {
+    const response = await fetch('docs/' + match[1] + '.html');
     if (!response.ok) throw new Error('Document not found');
-    return response.text();
-  }).then(html => { content.innerHTML = html; window.scrollTo(0, 0); }).catch(() => { location.hash = '#/'; });
+    content.innerHTML = await response.text();
+    document.querySelectorAll('#docs a').forEach(link => link.setAttribute('aria-current', link.hash === location.hash ? 'page' : 'false'));
+  } catch (error) {
+    content.textContent = 'Documentation page could not be loaded. Use the sidebar to choose another page.';
+  } finally {
+    content.removeAttribute('aria-busy');
+    window.scrollTo(0, 0);
+  }
 }
 fetch('docs-index.json').then(response => response.json()).then(documents => {
-  document.getElementById('docs').innerHTML = documents.map(doc => `<a href="#/docs/${doc.slug}">${doc.title}</a>`).join('');
-});
-document.addEventListener('click', event => {
-  const link = event.target.closest('a');
-  if (!link) return;
-  const href = link.getAttribute('href');
-  if (href.startsWith('#/asset/')) {
-    event.preventDefault();
-    const asset = href.slice(8).replace(/^docs\//, '').replace(/^.*banner\.png$/, 'banner.png').replace(/^.*charts\//, '');
-    window.open('assets/' + asset, '_blank', 'noopener');
+  const navigation = document.getElementById('docs');
+  for (const doc of documents) {
+    const link = document.createElement('a');
+    link.href = '#/docs/' + doc.slug;
+    link.textContent = doc.title;
+    navigation.append(link);
   }
 });
 window.addEventListener('hashchange', route);

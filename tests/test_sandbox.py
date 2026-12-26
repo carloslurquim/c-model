@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from cmodel._sandbox import linux as sandbox_linux
-from cmodel._sandbox.landlock import apply as apply_landlock
+from cmodel._sandbox.landlock import probe_rules
 from cmodel._sandbox.linux import landlock_abi
 from cmodel._sandbox.policy import (
     CapabilitySet,
@@ -214,9 +214,118 @@ def test_sandbox_command_runs_argv(env: dict[str, str], config_path: Path) -> No
 def test_landlock_ruleset_reports_active_or_degraded(tmp_path: Path) -> None:
     if landlock_abi() is None:
         pytest.skip("Landlock unavailable on this host")
-    policy = CapabilitySet.from_mapping({"fs_write": ["./out"]})
-    status = apply_landlock(policy, script_dir=tmp_path, cwd=tmp_path)
-    assert status["landlock"].startswith("active") or status["degraded"]
+    status = probe_rules()
+    assert status["status"] == "active" or status["status"] == "degraded"
+
+
+def test_landlock_add_rule_uses_zero_flags(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import cmodel._sandbox.landlock as landlock
+
+    calls: list[tuple[int, tuple[Any, ...]]] = []
+    monkeypatch.setattr(
+        landlock,
+        "_syscall",
+        lambda number, *args: calls.append((number, args)) or 0,
+    )
+    path = tmp_path / "allowed"
+    path.mkdir()
+    assert landlock._add_path(7, path, landlock._TRAVERSE_ACCESS, landlock._FS_MASKS[6])
+    assert calls == [(landlock._ADD_RULE, (7, landlock._PATH_BENEATH, calls[0][1][2], 0))]
+
+
+def test_real_landlock_denies_outside_read(tmp_path: Path) -> None:
+    from cmodel._sandbox.landlock import probe_rules
+
+    if landlock_abi() is None:
+        pytest.skip("Landlock unavailable on this host")
+    if probe_rules().get("status") != "active":
+        pytest.skip("Landlock rules are rejected by this host")
+    secret = tmp_path.parent / "landlock-secret.txt"
+    secret.write_text("hidden", encoding="utf-8")
+    code = (
+        "from pathlib import Path\n"
+        "from cmodel._sandbox.landlock import apply\n"
+        "from cmodel._sandbox.linux import set_no_new_privs\n"
+        "from cmodel._sandbox.policy import CapabilitySet\n"
+        "set_no_new_privs()\n"
+        f"status = apply(CapabilitySet(), script_dir=Path({str(tmp_path)!r}), "
+        f"cwd=Path({str(tmp_path)!r}), strict=True)\n"
+        "assert status['landlock'].startswith('active'), status\n"
+        f"try:\n    Path({str(secret)!r}).read_text()\nexcept OSError:\n"
+        "    print('denied')\nelse:\n    print('allowed')\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=10, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "denied"
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Landlock is Linux-only")
+def test_active_landlock_denies_native_open_bypasses(tmp_path: Path) -> None:
+    import platform
+
+    if landlock_abi() is None or probe_rules().get("status") != "active":
+        pytest.skip("active Landlock rules unavailable on this host")
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    sentinel = tmp_path / "sentinel"
+    sentinel.write_text("real sentinel", encoding="utf-8")
+    code = (
+        "import ctypes, errno, os, sys\n"
+        "from pathlib import Path\n"
+        "from cmodel._sandbox.landlock import apply\n"
+        "from cmodel._sandbox.linux import set_no_new_privs\n"
+        "from cmodel._sandbox.policy import CapabilitySet\n"
+        f"sentinel = Path({str(sentinel)!r})\n"
+        "assert sentinel.is_file()\n"
+        "set_no_new_privs()\n"
+        f"status = apply(CapabilitySet(), script_dir=Path({str(allowed)!r}), "
+        f"cwd=Path({str(allowed)!r}), strict=True)\n"
+        "assert status['landlock'].startswith('active'), status\n"
+        "path = str(sentinel).encode()\n"
+        "libc = ctypes.CDLL(None, use_errno=True)\n"
+        "libc.open.argtypes = (ctypes.c_char_p, ctypes.c_int, ctypes.c_long)\n"
+        "libc.open.restype = ctypes.c_int\n"
+        "libc.openat.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_long)\n"
+        "libc.openat.restype = ctypes.c_int\n"
+        "attempts = [\n"
+        "    ('os.open', lambda: os.open(sentinel, os.O_RDONLY | os.O_CLOEXEC)),\n"
+        "    ('libc.open', lambda: libc.open(path, os.O_RDONLY | os.O_CLOEXEC, 0o600)),\n"
+        "    ('libc.openat', lambda: libc.openat(-100, path, os.O_RDONLY | os.O_CLOEXEC, 0o600)),\n"
+        "]\n"
+    )
+    if platform.machine() in {"x86_64", "aarch64"}:
+        code += (
+            "libc.syscall.argtypes = (ctypes.c_long, ctypes.c_long, ctypes.c_char_p, "
+            "ctypes.c_int, ctypes.c_long)\n"
+            "libc.syscall.restype = ctypes.c_long\n"
+            "attempts.append(('syscall.openat', lambda: libc.syscall(257, -100, path, "
+            "os.O_RDONLY | os.O_CLOEXEC, 0)))\n"
+        )
+    code += (
+        "for name, call in attempts:\n"
+        "    ctypes.set_errno(0)\n"
+        "    try:\n"
+        "        fd = call()\n"
+        "    except OSError as exc:\n"
+        "        fd = -1\n"
+        "        ctypes.set_errno(exc.errno or 0)\n"
+        "    code = ctypes.get_errno()\n"
+        "    print(name, fd, code)\n"
+        "    assert fd == -1 and code == errno.EACCES, (name, fd, code)\n"
+        "    if fd >= 0:\n"
+        "        os.close(fd)\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, timeout=10, check=False
+    )
+    assert result.returncode == 0, result.stderr
+    assert "os.open -1 13" in result.stdout
+    assert "libc.open -1 13" in result.stdout
+    assert "libc.openat -1 13" in result.stdout
+    if platform.machine() in {"x86_64", "aarch64"}:
+        assert "syscall.openat -1 13" in result.stdout
 
 
 def test_landlock_four_states_keep_capability_checks_authoritative(

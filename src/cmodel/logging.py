@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import logging.handlers
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,7 @@ def configure_logging(log_file: Path, *, debug: bool = False) -> logging.Logger:
     handler = logging.handlers.RotatingFileHandler(
         log_file, maxBytes=1_048_576, backupCount=3, encoding="utf-8"
     )
+    os.chmod(log_file, 0o600)
     handler.setFormatter(JsonFormatter())
     logger.addHandler(handler)
     return logger

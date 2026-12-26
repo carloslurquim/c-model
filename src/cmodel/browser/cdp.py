@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
+import shutil
 import subprocess
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,6 +28,7 @@ class Session:
     port: int = 0
     messages: dict[int, asyncio.Future[Any]] = field(default_factory=dict)
     counter: int = 0
+    profile: Path | None = None
 
 
 class CdpBackend:
@@ -46,18 +50,25 @@ class CdpBackend:
         if session is None:
             raise CmError("CM-E504", f"unknown browser session: {args[0]}")
         if name == "close":
-            process = self.sessions.pop(session.id).process
+            removed = self.sessions.pop(session.id)
+            process = removed.process
             process.terminate()
+            process.wait(timeout=5)
+            if removed.profile is not None:
+                shutil.rmtree(removed.profile, ignore_errors=True)
             return True
         if name == "goto":
             await self._command(session, "Page.navigate", {"url": str(args[1])})
             await asyncio.sleep(0.2)
             return True
-        if name in {"title", "text", "screenshot", "click", "fill", "eval_js"}:
+        if name == "screenshot":
+            result = await self._command(session, "Page.captureScreenshot", {"format": "png"})
+            Path(str(args[1])).write_bytes(base64.b64decode(result["data"], validate=True))
+            return str(args[1])
+        if name in {"title", "text", "click", "fill", "eval_js"}:
             expression = {
                 "title": "document.title",
                 "text": "document.body.innerText.slice(0,131072)",
-                "screenshot": "document.body.innerText",
                 "click": f"document.querySelector({json.dumps(str(args[1]))}).click()",
                 "fill": (
                     f"document.querySelector({json.dumps(str(args[1]))}).value = "
@@ -69,9 +80,6 @@ class CdpBackend:
                 session, "Runtime.evaluate", {"expression": expression, "returnByValue": True}
             )
             value = result.get("result", {}).get("result", {}).get("value")
-            if name == "screenshot":
-                Path(str(args[1])).write_text(str(value), encoding="utf-8")
-                return str(args[1])
             return value
         raise CmError("CM-E504", f"unknown browser operation: {name}")
 
@@ -84,6 +92,7 @@ class CdpBackend:
                 break
         else:
             raise CmError("CM-E504", "no free CDP port")
+        profile = Path(tempfile.mkdtemp(prefix="cml-browser-"))
         process = subprocess.Popen(
             [
                 self.status.executable,
@@ -91,7 +100,7 @@ class CdpBackend:
                 f"--remote-debugging-port={port}",
                 "--no-first-run",
                 "--no-default-browser-check",
-                "--user-data-dir=/tmp/cml-browser-" + str(port),
+                f"--user-data-dir={profile}",
                 url,
             ],
             stdout=subprocess.DEVNULL,
@@ -105,10 +114,13 @@ class CdpBackend:
                 if isinstance(targets, list) and targets:
                     session = Session(str(port), process, str(targets[0].get("id", "")))
                     self.sessions[session.id] = session
+                    session.profile = profile
                     return session.id
             except OSError:
                 time.sleep(0.05)
         process.terminate()
+        process.wait(timeout=5)
+        shutil.rmtree(profile, ignore_errors=True)
         raise CmError("CM-E504", "browser did not expose CDP")
 
     async def _command(

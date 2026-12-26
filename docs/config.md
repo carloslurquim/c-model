@@ -60,7 +60,7 @@ api = false
 ```
 
 Environment variables use uppercase section keys, such as `CMODEL_OLLAMA_HOST`
-and `CMODEL_CORE_NUM_PREDICT`; existing `CML_*` names remain supported by the CLI.
+and `CMODEL_CORE_NUM_PREDICT`. `CMODEL_*` takes precedence over `CML_*`, then TOML.
 Invalid keys and values are
 reported as `CML-CFG-*` errors with a suggestion when a close key exists.
 

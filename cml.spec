@@ -8,7 +8,6 @@ excluded = {
     "ruff",
     "black",
     "hypothesis",
-    "playwright",
     "tkinter",
     "unittest",
     "pydoc",
