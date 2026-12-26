@@ -8,11 +8,11 @@ cd cml
 ./cml --version
 ```
 
-Install from source with Python 3.14 and `uv`:
+Run from a source checkout with Python 3.14 and [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv add c-model
-cml --version
+uv sync
+uv run cml --version
 ```
 
 Run the minimal commands without Ollama or a terminal UI:

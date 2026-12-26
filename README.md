@@ -18,19 +18,15 @@
 
 ## Installation
 
-Install using [uv](https://docs.astral.sh/uv/):
-
-```sh
-uv add c-model
-```
-
-Alternatively, download the latest Linux release from [GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
+Download the latest Linux release from [GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
 
 ```sh
 unzip cml-linux-x86_64-0.2.1.zip
 cd cml
 ./cml --version
 ```
+
+PyPI publication is planned; until then use the zip from GitHub Releases.
 
 ## Quickstart
 
