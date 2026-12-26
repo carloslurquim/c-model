@@ -15,7 +15,6 @@ commands:
   tasks        task and run management; example: cml tasks list
   schedule     schedule management; example: cml schedule list
   daemon       run scheduler and supervisor; example: cml daemon
-  service      manage the user service unit; example: cml service install
   models       list installed models; example: cml models
   pull         download a model; example: cml pull qwen3:1.7b
   model        model registry operations; example: cml model list

@@ -89,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
     daemon.add_argument("--detach", action="store_true")
 
     service = subparsers.add_parser(
-        "service", help="manage the user service unit; example: cml service install"
+        "service"
     )
     service_actions = service.add_subparsers(dest="action")
     service_actions.add_parser("install")

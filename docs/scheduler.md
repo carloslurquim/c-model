@@ -4,7 +4,8 @@ The scheduler stores tasks, runs, and events in SQLite with WAL mode.
 
 `schedule add FILE` registers `schedule` declarations from a script.
 `schedule list` shows registered tasks. `tasks list` shows runs.
-`daemon` runs due tasks in the foreground. `service install` installs a user
+`daemon` runs due tasks in the foreground. `service install` is experimental;
+set `[experiments] jobs = true` to install a user
 unit for the daemon.
 
 Schedules use `every("1m")` or five-field `cron("0 8 * * *")`. Cron fields

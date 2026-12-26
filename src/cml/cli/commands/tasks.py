@@ -15,7 +15,7 @@ from typing import Any
 from ...app import RuntimeContext
 from ...dsl import ast
 from ...dsl.parser import parse
-from ...errors import CmError
+from ...errors import CmError, CmlError
 from ...runtime.scheduler import Scheduler
 from ...runtime.store import Store
 from ...runtime.tasks import TaskService
@@ -137,6 +137,8 @@ def _daemon(args: argparse.Namespace, context: RuntimeContext, store: Store) -> 
 
 def _service_command(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Install or remove the user systemd unit on explicit request."""
+    if not context.config.experiments.jobs:
+        raise CmlError("CML-E010", "service is experimental; set [experiments] jobs = true")
     unit = context.paths.config_dir / "cml.service"
     action = getattr(args, "action", None)
     if action == "install":

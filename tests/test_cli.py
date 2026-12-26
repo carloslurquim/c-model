@@ -357,6 +357,18 @@ def test_serve_requires_experiment(env: dict[str, str], config_path: Path) -> No
     assert "CML-E010" in result.stderr
 
 
+def test_service_is_hidden_and_gated(env: dict[str, str], config_path: Path) -> None:
+    help_result = run_cml(config_path, env, "--help")
+    assert "service" not in help_result.stdout
+    assert "bench" not in help_result.stdout
+    result = run_cml(config_path, env, "service", "install")
+    assert result.returncode == 3
+    assert "CML-E010" in result.stderr
+    bench = run_cml(config_path, env, "bench")
+    assert bench.returncode == 1
+    assert "invalid choice" in bench.stderr
+
+
 def test_install_command_is_removed(env: dict[str, str], config_path: Path) -> None:
     result = run_cml(config_path, env, "install")
     assert result.returncode == 1

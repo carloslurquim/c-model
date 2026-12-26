@@ -26,8 +26,9 @@ prints a summary line when it completes.
 
 ## Task commands
 
-`schedule`, `tasks`, `daemon`, and `service` manage stored schedules, runs,
-and the user service unit.
+`schedule`, `tasks`, and `daemon` manage stored schedules and runs.
+The experimental `service` command manages the user service unit when
+`[experiments] jobs = true`.
 
 ## System commands
 
