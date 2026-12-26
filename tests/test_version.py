@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import urllib.request
+
 import pytest
 
-from cmodel import release_version, runtime_version
 from cmodel import version as version_module
+from cmodel.version import release_version, runtime_version
 
 
 def test_runtime_version_without_git(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -23,7 +25,7 @@ def test_github_check_degrades_without_network(monkeypatch: pytest.MonkeyPatch) 
         raise OSError("offline")
 
     monkeypatch.setattr(version_module, "_GITHUB_CACHE", {})
-    monkeypatch.setattr(version_module, "urlopen", offline)
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
     assert version_module.github_version() is None
 
 
@@ -45,7 +47,7 @@ def test_github_check_is_cached(monkeypatch: pytest.MonkeyPatch) -> None:
         return Response()
 
     monkeypatch.setattr(version_module, "_GITHUB_CACHE", {})
-    monkeypatch.setattr(version_module, "urlopen", fake_urlopen)
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     assert version_module.github_version() == "9.8.7"
     assert version_module.github_version() == "9.8.7"
     assert len(calls) == 1
@@ -61,17 +63,18 @@ def test_default_version_display_has_no_network(
     def offline(*args: object, **kwargs: object) -> object:
         raise AssertionError("network used by default version display")
 
-    monkeypatch.setattr(version_module, "urlopen", offline)
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
     assert version_command.run(Namespace(check_github=False)) == 0
     output = str(capsys.readouterr().out)
     assert f"cml {runtime_version()}" in output
     assert "github:" not in output
 
 
-def test_no_git_available_does_not_break_version(monkeypatch: pytest.MonkeyPatch) -> None:
-    def missing_git(*args: object, **kwargs: object) -> object:
-        raise FileNotFoundError
-
-    monkeypatch.setattr(version_module.subprocess, "run", missing_git)
-    monkeypatch.setattr(version_module, "_GITHUB_CACHE", {})
+def test_no_git_directory_does_not_break_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(version_module, "_git_dir", lambda: None)
     assert runtime_version() == release_version()
+
+
+def test_fast_version_matches_runtime_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(version_module, "_git_sha", lambda: "abc12345")
+    assert version_module.fast_runtime_version() == runtime_version()
