@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 from typing import Any
 
-from ..errors import CmError
+from ..errors import CmError, CmlError
 from .policy import CapabilitySet
 
 
@@ -51,5 +51,19 @@ def manifest(source: str, path: Path) -> CapabilitySet:
                     values[keyword.arg] = ast.literal_eval(keyword.value)
                 except ValueError as exc:
                     raise CmError("CML-CFG-002", "@cap values must be static literals") from exc
+                if keyword.arg == "net":
+                    hostnames = values["net"]
+                    if isinstance(hostnames, str) and hostnames:
+                        raise CmlError(
+                            "CML-CFG-003",
+                            "hostname network allowlists unsupported in runner mode",
+                        )
+                    if isinstance(hostnames, (list, tuple)) and any(
+                        isinstance(item, str) for item in hostnames
+                    ):
+                        raise CmlError(
+                            "CML-CFG-003",
+                            "hostname network allowlists unsupported in runner mode",
+                        )
             policy = policy.union(CapabilitySet.from_mapping(values))
     return policy

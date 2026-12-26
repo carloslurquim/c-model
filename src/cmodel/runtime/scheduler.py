@@ -9,7 +9,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from ..errors import CmError
 from .store import Store
@@ -123,7 +122,7 @@ class Schedule:
                 second=0, microsecond=0
             ) + timedelta(minutes=1)
             base = moment
-            for offset in range(60 * 24 * 366):
+            for offset in range(60 * 24 * 366 * 5):
                 candidate = start + timedelta(minutes=offset)
                 day_match = candidate.day in days
                 weekday_match = (candidate.weekday() + 1) % 7 in weekdays
@@ -185,7 +184,7 @@ class Scheduler:
         """Run all due tasks and return their run ids."""
         return [self.service.run(name) for name in self.due(moment)]
 
-    async def serve(self, *, interval_s: float = 0.5, stop: Any = None) -> None:
+    async def serve(self, *, interval_s: float = 0.5, stop: asyncio.Event | None = None) -> None:
         """Run the scheduler loop without blocking the event loop."""
         while stop is None or not stop.is_set():
             await asyncio.to_thread(self.tick)

@@ -22,6 +22,16 @@ def test_api_rejects_invalid_json_and_placeholder_is_explicit(tmp_path: Path) ->
     assert status == 501
 
 
+def test_api_matches_routes_exactly(tmp_path: Path) -> None:
+    server = ApiServer(tmp_path / "token")
+    headers = {"authorization": f"Bearer {server.token}"}
+    status, _, payload = asyncio.run(server.route("GET", "/v1/tasks", headers, b""))
+    assert status == 200
+    assert payload == {"ok": True, "tasks": []}
+    status, _, _ = asyncio.run(server.route("GET", "/v1/tasks-extra", headers, b""))
+    assert status == 404
+
+
 def test_api_rejects_oversized_body_before_reading(tmp_path: Path) -> None:
     server = ApiServer(tmp_path / "token")
 

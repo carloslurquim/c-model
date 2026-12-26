@@ -60,6 +60,11 @@ def current_caps() -> CapabilitySet | None:
     return _CAPS.get()
 
 
+def runner_active() -> bool:
+    """Return True inside a sandboxed runner scope."""
+    return _RUNNER.get()
+
+
 def runner_scope(base: Path) -> tuple[contextvars.Token[bool], contextvars.Token[Path | None]]:
     return _RUNNER.set(True), _BASE.set(base)
 

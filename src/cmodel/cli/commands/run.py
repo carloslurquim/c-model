@@ -8,13 +8,12 @@ import json
 import logging
 import sys
 from pathlib import Path
-from typing import Any
 
 from ..._sandbox.manifest import manifest
 from ...app import RuntimeContext
 from ...errors import CM_EXIT_CODES, CmError
 from ...logging import log_event
-from ...runtime.protocol import ScriptRequest
+from ...runtime.protocol import Message, ScriptRequest, ScriptResult
 from ...runtime.supervisor import Supervisor
 from .. import style
 
@@ -50,7 +49,7 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         script_hash=script_hash,
     )
 
-    def submit() -> Any:
+    def submit() -> ScriptResult:
         return Supervisor(on_message=_forward).submit(request)
 
     try:
@@ -79,7 +78,7 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     return 0
 
 
-def _forward(message: Any) -> None:
+def _forward(message: Message) -> None:
     if message.type == "Log":
         stream = sys.stderr if message.payload.get("stream") == "stderr" else sys.stdout
         stream.write(str(message.payload.get("text", "")))

@@ -91,7 +91,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     service = subparsers.add_parser("service")
     service_actions = service.add_subparsers(dest="action")
+    service_actions.add_parser("generate")
     service_actions.add_parser("install")
+    service_actions.add_parser("enable")
+    service_actions.add_parser("start")
     service_actions.add_parser("uninstall")
 
     models = subparsers.add_parser("models", help="list installed models; example: cml models")

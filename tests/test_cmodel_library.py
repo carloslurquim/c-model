@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -133,6 +134,57 @@ def test_sys_and_sandbox_probe() -> None:
     assert csys.cpu_percent(0) >= 0
     assert csys.memory_percent() >= 0
     assert isinstance(sandbox.available(), bool)
+
+
+def test_sys_telemetry_unavailable_when_proc_is_denied(monkeypatch: pytest.MonkeyPatch) -> None:
+    import psutil  # type: ignore[import-untyped]
+
+    from cmodel import sys as csys
+
+    def denied(*args: object, **kwargs: object) -> float:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(psutil, "cpu_percent", denied)
+    monkeypatch.setattr(psutil, "virtual_memory", denied)
+
+    assert csys.cpu_percent(0) is None
+    assert csys.memory_percent() is None
+
+
+def test_sys_telemetry_keeps_independent_metrics(monkeypatch: pytest.MonkeyPatch) -> None:
+    import psutil  # type: ignore[import-untyped]
+
+    from cmodel import sys as csys
+
+    def denied(*args: object, **kwargs: object) -> float:
+        raise PermissionError(13, "Permission denied")
+
+    memory_calls: list[str] = []
+
+    def virtual_memory() -> SimpleNamespace:
+        memory_calls.append("read")
+        return SimpleNamespace(percent=42.5)
+
+    monkeypatch.setattr(psutil, "cpu_percent", denied)
+    monkeypatch.setattr(psutil, "virtual_memory", virtual_memory)
+
+    assert csys.cpu_percent(0) is None
+    assert csys.memory_percent() == 42.5
+    assert memory_calls == ["read"]
+
+
+def test_sys_telemetry_does_not_hide_unrelated_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    import psutil  # type: ignore[import-untyped]
+
+    from cmodel import sys as csys
+
+    def broken(*args: object, **kwargs: object) -> float:
+        raise ValueError("bad telemetry")
+
+    monkeypatch.setattr(psutil, "cpu_percent", broken)
+
+    with pytest.raises(ValueError, match="bad telemetry"):
+        csys.cpu_percent(0)
 
 
 def test_llm_ollama_stub_full_stream(monkeypatch: pytest.MonkeyPatch) -> None:

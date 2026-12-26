@@ -53,13 +53,16 @@ class TaskService:
 
     def register(self, name: str, path: Path, schedule: str, policy: CapabilitySet) -> None:
         """Register a task from a script and its schedule."""
-        data = path.read_bytes()
-        policy = manifest(data.decode("utf-8"), path).union(policy)
+        resolved = path.expanduser().resolve(strict=True)
+        if not resolved.is_file():
+            raise CmError("CM-E501", f"scheduled script is not a file: {path}")
+        data = resolved.read_bytes()
+        policy = manifest(data.decode("utf-8"), resolved).union(policy)
         script_hash = hashlib.sha256(data).hexdigest()
-        self.scripts[script_hash] = path
+        self.scripts[script_hash] = resolved
         self.policies[script_hash] = policy.declaration()
         self.store.register_script(
-            script_hash, path, int(path.stat().st_mtime), json.dumps(policy.declaration())
+            script_hash, resolved, int(resolved.stat().st_mtime), json.dumps(policy.declaration())
         )
         self.store.register_task(name, script_hash, schedule, int(self.clock()))
 
@@ -97,32 +100,52 @@ class TaskService:
             return run_id
         self.store.add_event(run_id, "start", {"task": name})
         script_hash = str(row["script_hash"])
-        path = self.scripts.get(script_hash)
-        if path is None:
+        stored = self.scripts.get(script_hash)
+        if stored is None:
             self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E501")
             self.store.add_event(run_id, "error", {"code": "CM-E501"})
             return run_id
-        data = path.read_bytes()
-        if hashlib.sha256(data).hexdigest() != script_hash:
-            self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E705")
-            self.store.add_event(run_id, "error", {"code": "CM-E705"})
+        if not stored.is_absolute():
+            stored = (self.script_dir / stored).resolve()
+        try:
+            path = stored.resolve(strict=True)
+        except OSError:
+            path = None
+        if path is None or not path.is_absolute() or path != stored or not path.is_file():
+            self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E501")
+            self.store.add_event(run_id, "error", {"code": "CM-E501"})
             return run_id
-        request = ScriptRequest(
-            id=run_id,
-            operation="python.run",
-            args=[str(path.resolve())],
-            policy=CapabilitySet.from_mapping(self.policies.get(script_hash, {})),
-            limits=self.config.limits,
-            script_dir=str(path.parent),
-            cwd=str(Path.cwd()),
-            timeout_s=self.config.limits.max_wall_ms / 1000,
-            landlock_mode=self.config.sandbox.landlock,
-            config={"max_llm_calls": self.config.limits.max_llm_calls},
-            strict_sandbox=True,
-            state_db=str(self.state_db),
-            script_hash=script_hash,
-        )
-        result = self.supervisor.submit(request)
+        self.scripts[script_hash] = path
+        try:
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != script_hash:
+                self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E705")
+                self.store.add_event(run_id, "error", {"code": "CM-E705"})
+                return run_id
+            request = ScriptRequest(
+                id=run_id,
+                operation="python.run",
+                args=[str(path)],
+                policy=CapabilitySet.from_mapping(self.policies.get(script_hash, {})),
+                limits=self.config.limits,
+                script_dir=str(path.parent),
+                cwd=str(Path.cwd()),
+                timeout_s=self.config.limits.max_wall_ms / 1000,
+                landlock_mode=self.config.sandbox.landlock,
+                config={"max_llm_calls": self.config.limits.max_llm_calls},
+                strict_sandbox=True,
+                state_db=str(self.state_db),
+                script_hash=script_hash,
+            )
+            result = self.supervisor.submit(request)
+        except Exception as exc:
+            code = exc.code if isinstance(exc, CmError) else "CM-E501"
+            self.store.finish_run(run_id, "error", int(self.clock()), error_code=code)
+            self.store.add_event(run_id, "error", {"code": code})
+            self.store.execute(
+                "UPDATE tasks SET last_run_at = ? WHERE name = ?", (int(self.clock()), name)
+            )
+            return run_id
         state = "ok" if result.ok else "error"
         self.store.finish_run(
             run_id,

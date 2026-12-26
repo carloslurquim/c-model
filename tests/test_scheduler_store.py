@@ -6,6 +6,9 @@ import asyncio
 import json
 import os
 import threading
+import time
+from argparse import Namespace
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -13,6 +16,8 @@ from typing import Any
 import pytest
 
 from cmodel._sandbox.policy import CapabilitySet
+from cmodel.app import RuntimeContext
+from cmodel.cli.commands import tasks as task_commands
 from cmodel.config import (
     ApiConfig,
     Config,
@@ -24,6 +29,7 @@ from cmodel.config import (
     SandboxConfig,
 )
 from cmodel.errors import CmError
+from cmodel.paths import resolve_paths
 from cmodel.runtime.scheduler import Schedule, Scheduler, jitter_for
 from cmodel.runtime.store import Store
 from cmodel.runtime.tasks import TaskService
@@ -128,6 +134,93 @@ def test_jitter_is_deterministic_per_task_and_timestamp() -> None:
     assert first == second
 
 
+def test_cron_leap_day_and_interval_limits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import UTC, datetime
+
+    leap = Schedule.parse('cron("0 8 29 2 *")').next_after(1_735_689_600, jitter_s=0)
+    assert datetime.fromtimestamp(leap, tz=UTC).date() == datetime(2028, 2, 29, tzinfo=UTC).date()
+    assert datetime.fromtimestamp(leap, tz=UTC).hour == 8
+    assert Schedule.parse('every("10s")').next_after(1000, jitter_s=0) == 1060
+
+    previous = os.environ.get("TZ")
+    monkeypatch.setenv("TZ", "America/New_York")
+    time.tzset()
+    try:
+        assert Schedule.parse('cron("0 8 29 2 *")').next_after(1_735_689_600, jitter_s=0) == leap
+    finally:
+        if previous is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = previous
+        time.tzset()
+
+
+def test_registered_script_runs_from_another_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from cmodel._sandbox.landlock import probe_rules
+
+    source_dir = tmp_path / "source"
+    other_dir = tmp_path / "elsewhere"
+    source_dir.mkdir()
+    other_dir.mkdir()
+    script = source_dir / "script.py"
+    script.write_text("print('ok')\n", encoding="utf-8")
+    store = Store(tmp_path / "state.db")
+    service = TaskService(store, config(), script_dir=source_dir, state_db=tmp_path / "state.db")
+    service.register("remote", script, 'every("1m")', CapabilitySet())
+    row = store.query("SELECT path FROM scripts")[0]
+    assert Path(str(row["path"])).is_absolute()
+    monkeypatch.chdir(other_dir)
+    run_id = service.run("remote")
+    run = store.query("SELECT * FROM runs WHERE id = ?", (run_id,))[0]
+    expected = "ok" if probe_rules().get("status") == "active" else "error"
+    assert run["state"] == expected
+    assert run["error_code"] != "CM-E501"
+
+
+def test_systemd_unit_installs_in_user_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(
+        task_commands.subprocess,
+        "run",
+        lambda argv, **kwargs: calls.append(argv) or SimpleNamespace(returncode=0),
+    )
+    settings = replace(config(), experiments=replace(config().experiments, jobs=True))
+    context = RuntimeContext(settings, resolve_paths(os.environ))
+    args = Namespace(command="service", action="install")
+    assert task_commands.run(args, context) == 0
+    unit = tmp_path / ".config" / "systemd" / "user" / "cmodel.service"
+    content = unit.read_text(encoding="utf-8")
+    assert f"WorkingDirectory={Path.cwd().resolve().as_posix()}" in content
+    assert "ExecStart=" in content and " daemon" in content
+    assert calls == [["systemctl", "--user", "daemon-reload"]]
+
+
+def test_systemd_lifecycle_separates_operations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(
+        task_commands.subprocess,
+        "run",
+        lambda argv, **kwargs: calls.append(argv) or SimpleNamespace(returncode=0),
+    )
+    settings = replace(config(), experiments=replace(config().experiments, jobs=True))
+    context = RuntimeContext(settings, resolve_paths(os.environ))
+    for action in ("generate", "install", "enable", "start", "uninstall"):
+        assert task_commands.run(Namespace(command="service", action=action), context) == 0
+    unit = tmp_path / ".config" / "systemd" / "user" / "cmodel.service"
+    assert not unit.exists()
+    assert calls.count(["systemctl", "--user", "daemon-reload"]) == 2
+    assert ["systemctl", "--user", "enable", "cmodel.service"] in calls
+    assert ["systemctl", "--user", "start", "cmodel.service"] in calls
+
+
 def test_scheduler_fires_and_persists_runs(tmp_path: Path) -> None:
     script = tmp_path / "scheduled.py"
     script.write_text(SCRIPT, encoding="utf-8")
@@ -213,6 +306,23 @@ def test_changed_script_is_refused_before_execution(tmp_path: Path) -> None:
     run = store.query("SELECT * FROM runs WHERE id = ?", (run_id,))[0]
     assert run["state"] == "error"
     assert run["error_code"] == "CM-E705"
+
+
+def test_missing_registered_script_finishes_run_as_error(tmp_path: Path) -> None:
+    script = tmp_path / "missing.py"
+    script.write_text(SCRIPT, encoding="utf-8")
+    store = Store(tmp_path / "state.db")
+    service = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
+    service.register(
+        "missing", script, 'every("1m")', CapabilitySet.from_mapping({"store": True})
+    )
+    script.unlink()
+    run_id = service.run("missing")
+    run = store.query("SELECT * FROM runs WHERE id = ?", (run_id,))[0]
+    assert run["state"] == "error"
+    assert run["error_code"] == "CM-E501"
+    events = store.query("SELECT * FROM events WHERE run_id = ?", (run_id,))
+    assert any(row["kind"] == "error" for row in events)
 
 
 def test_stale_running_rows_are_recovered(tmp_path: Path) -> None:

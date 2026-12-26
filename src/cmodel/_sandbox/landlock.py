@@ -7,7 +7,7 @@ import os
 import sys
 import sysconfig
 from collections.abc import Callable, Sequence
-from ctypes import c_int, c_long, c_size_t, c_uint16, c_uint64, c_void_p
+from ctypes import c_int, c_long, c_size_t, c_uint64, c_void_p
 from pathlib import Path
 from typing import Any
 
@@ -99,9 +99,7 @@ class _PathBeneathAttr(ctypes.Structure):
 class _NetPortAttr(ctypes.Structure):
     """A Landlock TCP port rule."""
 
-    _pack_ = 1
-    _layout_ = "ms"
-    _fields_ = [("allowed_access", c_uint64), ("port", c_uint16)]
+    _fields_ = [("allowed_access", c_uint64), ("port", c_uint64)]
 
 
 def _syscall(number: int, *args: Any) -> int:
@@ -267,20 +265,22 @@ def apply(
         if not policy.net and policy.exec:
             raise CmError("CM-E701", "cannot guarantee no-network with exec")
         return _fail(status, "landlock unavailable", strict=strict, code="CM-E702")
-    if mode == "required" and abi < 4 and not policy.net:
-        status["landlock"] = f"abi {abi}"
-        if status["seccomp"] != "active":
-            if policy.exec:
-                raise CmError("CM-E701", "cannot guarantee no-network with exec")
-            return _fail(status, "network rules require Landlock ABI 4", strict=strict)
+    if isinstance(policy.net, tuple) and policy.net:
+        status["landlock"] = "degraded"
+        status["reason"] = "hostname network rules are unsupported by Landlock"
+        status["network"] = "unsupported"
+        return _fail(status, status["reason"], strict=strict, code="CM-E702")
+    if not policy.net and abi < 4:
+        status["landlock"] = "degraded"
+        status["reason"] = "network denial requires Landlock ABI 4"
+        status["network"] = "unsupported"
+        return _fail(status, status["reason"], strict=strict, code="CM-E702")
 
     handled = _FS_MASKS.get(abi, _FS_MASKS[6] if abi >= 6 else _FS_MASKS[1])
     handled_net = 0
     if not policy.net and abi >= 4:
         handled_net = _BIND_TCP | _CONNECT_TCP
-    if isinstance(policy.net, tuple) and abi >= 4:
-        status["net_host_filter"] = "interpreter"
-        status["degraded"] = True
+    status["network"] = "denied" if handled_net else "unrestricted"
     attr: Any = _RulesetAttr(handled, handled_net) if abi >= 4 else _RulesetAttrFs(handled)
     ruleset_fd = _syscall(_CREATE, ctypes.byref(attr), _ruleset_attr_size(abi), 0)
     if ruleset_fd < 0:
@@ -312,18 +312,17 @@ def apply(
         for parent in _ancestors(set(rule_paths)):
             rule_paths[parent] = rule_paths.get(parent, 0) | _TRAVERSE_ACCESS
         added = 0
+        failed_paths: list[str] = []
         for path, access in rule_paths.items():
-            added += int(_add_path(ruleset_fd, path, access, handled))
-        if not policy.net and abi >= 4:
-            net_attr = _NetPortAttr(_BIND_TCP | _CONNECT_TCP, 0)
-            _syscall(
-                _ADD_RULE,
-                ruleset_fd,
-                _NET_PORT,
-                ctypes.byref(net_attr),
-                0,
-            )
+            if _add_path(ruleset_fd, path, access, handled):
+                added += 1
+            elif access & handled and path.exists():
+                failed_paths.append(str(path))
         status["rules"] = added
+        if failed_paths:
+            status["landlock"] = "degraded"
+            status["reason"] = f"path rules rejected: {failed_paths[0]}"
+            return _fail(status, status["reason"], strict=strict, code="CM-E702")
         if added == 0:
             status["landlock"] = "degraded"
             status["reason"] = "rules rejected by kernel"

@@ -5,10 +5,13 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import signal
 import sys
+import time
 from collections.abc import Sequence
 from multiprocessing import get_context
 from multiprocessing.connection import Connection
+from multiprocessing.process import BaseProcess
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +21,7 @@ from ..._sandbox.policy import CapabilitySet
 from ..._sandbox.rlimits import apply as apply_rlimits
 from ...app import RuntimeContext
 from ...config import strict_sandbox
+from ...errors import EXIT_LIMIT
 from .. import style
 
 _CONTEXT = get_context("spawn")
@@ -66,6 +70,17 @@ def _argv(args: argparse.Namespace) -> list[str]:
     return values
 
 
+def _stop(process: BaseProcess) -> None:
+    """Stop the child with SIGTERM, escalating to SIGKILL."""
+    from ...runtime.supervisor import _terminate
+
+    _terminate(process, signal.SIGTERM)
+    process.join(0.5)
+    if process.is_alive():
+        _terminate(process, signal.SIGKILL)
+        process.join(0.5)
+
+
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run a command with read-only cwd and no network by default."""
     argv = _argv(args)
@@ -106,12 +121,32 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
             strict_sandbox(args, context.config),
         ),
     )
+    timeout_s = limits.max_wall_ms / 1000
+    deadline = time.monotonic() + timeout_s
+    timed_out = False
     process.start()
     child.close()
-    if parent.poll(5.0):
-        status = parent.recv()
-        if getattr(args, "verbose", False) and isinstance(status, dict):
-            sys.stderr.write(f"sandbox: {status}\n")
-    parent.close()
-    process.join()
-    return int(process.exitcode or 0)
+    try:
+        status_received = False
+        while not status_received and process.is_alive() and time.monotonic() < deadline:
+            if parent.poll(max(0.01, min(0.05, deadline - time.monotonic()))):
+                status = parent.recv()
+                status_received = True
+                if getattr(args, "verbose", False) and isinstance(status, dict):
+                    sys.stderr.write(f"sandbox: {status}\n")
+        if not status_received and process.is_alive() and time.monotonic() >= deadline:
+            timed_out = True
+        while process.is_alive() and not timed_out and time.monotonic() < deadline:
+            process.join(max(0.01, min(0.05, deadline - time.monotonic())))
+        if process.is_alive() and time.monotonic() >= deadline:
+            timed_out = True
+        if timed_out:
+            _stop(process)
+            sys.stderr.write(f"cml: sandbox timed out after {timeout_s:g}s\n")
+            return EXIT_LIMIT
+        process.join(0)
+        return int(process.exitcode or 0)
+    finally:
+        parent.close()
+        if process.is_alive():
+            _stop(process)

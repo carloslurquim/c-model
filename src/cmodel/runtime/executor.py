@@ -88,6 +88,7 @@ def execute(request: ScriptRequest) -> ScriptResult:
             _python_run(request)
             value = None
         elif operation == "exec.run":
+            authorize_capability(request.policy, "exec")
             import subprocess
 
             completed = subprocess.run(

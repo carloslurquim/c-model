@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import socket
 from pathlib import Path
 
 import pytest
+
+from cmodel._sandbox.landlock import probe_rules
+from cmodel._sandbox.linux import landlock_abi
 
 from .conftest import run_cml
 
@@ -13,6 +17,10 @@ pytestmark = pytest.mark.skipif(
     != "active",
     reason="Python runner requires active Landlock; degraded hosts must fail closed",
 )
+
+
+def _landlock_network_active() -> bool:
+    return (landlock_abi() or 0) >= 4 and probe_rules().get("status") == "active"
 
 
 def test_python_runs_top_to_bottom_and_main(
@@ -42,21 +50,81 @@ def test_runner_requires_cap_and_denies_imports(
     assert "CM-E707" in result.stderr
 
 
-def test_runner_denies_resources_before_io(
+def test_runner_rejects_hostname_allowlist(
     env: dict[str, str], config_path: Path, tmp_path: Path
 ) -> None:
-    script = tmp_path / "caps.py"
+    script = tmp_path / "hostname.py"
     script.write_text(
-        "from cmodel import cap, fs, net, sys\n"
-        "@cap(fs_read=[])\ndef read():\n    fs.read_text('secret')\n"
-        "@cap(net=[])\ndef fetch():\n    net.get('http://127.0.0.1:1')\n"
-        "@cap(exec=False)\ndef execute():\n    sys.exec(['/bin/true'])\n"
-        "read()\n",
+        "from cmodel import cap\n"
+        "@cap(net=['example.com'])\ndef main():\n    print('ran')\n"
+        "main()\n",
         encoding="utf-8",
     )
     result = run_cml(config_path, env, "run", str(script))
-    assert result.returncode == 6
-    assert "CM-E401" in result.stderr
+    assert result.returncode == 1
+    assert "CML-CFG-003" in result.stderr
+    assert "ran" not in result.stdout
+
+
+def test_runner_blocks_jobs_spawn(
+    env: dict[str, str], config_path: Path, tmp_path: Path
+) -> None:
+    script = tmp_path / "jobs.py"
+    script.write_text(
+        "from cmodel import cap, jobs\n"
+        "@cap(exec=True)\ndef main():\n    jobs.spawn('other.py')\n"
+        "main()\n",
+        encoding="utf-8",
+    )
+    result = run_cml(config_path, env, "run", str(script))
+    assert result.returncode == 4
+    assert "CM-E706" in result.stderr
+
+
+def test_runner_denies_native_socket_connect(
+    env: dict[str, str], config_path: Path, tmp_path: Path
+) -> None:
+    if not _landlock_network_active():
+        pytest.skip("Landlock TCP denial requires active ABI 4 or newer")
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    script = tmp_path / "connect.py"
+    script.write_text(
+        "import socket\nfrom cmodel import cap\n"
+        "@cap(net=[])\ndef main():\n"
+        f"    with socket.create_connection(('127.0.0.1', {port}), timeout=1):\n"
+        "        print('CONNECTED')\nmain()\n",
+        encoding="utf-8",
+    )
+    try:
+        result = run_cml(config_path, env, "run", str(script))
+    finally:
+        listener.close()
+    assert result.returncode != 0
+    assert "CONNECTED" not in result.stdout
+    assert "Permission denied" in result.stderr or "EACCES" in result.stderr
+
+
+def test_runner_denies_native_socket_bind(
+    env: dict[str, str], config_path: Path, tmp_path: Path
+) -> None:
+    if not _landlock_network_active():
+        pytest.skip("Landlock TCP denial requires active ABI 4 or newer")
+    script = tmp_path / "bind.py"
+    script.write_text(
+        "import socket\nfrom cmodel import cap\n"
+        "@cap(net=[])\ndef main():\n"
+        "    sock = socket.socket()\n"
+        "    sock.bind(('127.0.0.1', 0))\n"
+        "    print('BOUND')\nmain()\n",
+        encoding="utf-8",
+    )
+    result = run_cml(config_path, env, "run", str(script))
+    assert result.returncode != 0
+    assert "BOUND" not in result.stdout
+    assert "Permission denied" in result.stderr or "EACCES" in result.stderr
 
 
 def test_cm_is_rejected_with_archive(
@@ -113,12 +181,18 @@ def test_manifest_allows_only_static_declared_resources(tmp_path: Path) -> None:
     import pytest
 
     from cmodel._sandbox.manifest import manifest
-    from cmodel.errors import CmError
+    from cmodel.errors import CmError, CmlError
 
     source = "from cmodel import cap\n@cap(fs_read=['data'], fs_write=['out'])\ndef run(): pass\n"
     policy = manifest(source, tmp_path / "script.py")
     assert policy.fs_read == ("data",)
     assert policy.fs_write == ("out",)
+    denied = "from cmodel import cap\n@cap(net=['example.com'])\ndef run(): pass\n"
+    with pytest.raises(CmlError) as hostname:
+        manifest(denied, tmp_path / "hostname.py")
+    assert hostname.value.code == "CML-CFG-003"
+    empty = "from cmodel import cap\n@cap(net=[])\ndef run(): pass\n"
+    assert manifest(empty, tmp_path / "empty.py").net == ()
     with pytest.raises(CmError):
         manifest(
             "from cmodel import cap\n@cap(fs_read=[input()])\ndef run(): pass\n",

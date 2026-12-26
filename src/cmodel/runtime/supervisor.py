@@ -12,23 +12,31 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable
+from multiprocessing.process import BaseProcess
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from .protocol import ScriptRequest, ScriptResult
+    from .protocol import Message, ScriptRequest, ScriptResult
 
 _CONTEXT = multiprocessing.get_context("spawn")
 _POLL_INTERVAL = 0.005
 
 
-def _terminate(process: Any, signum: int) -> None:
+def _running(process: BaseProcess | subprocess.Popen[bytes] | _SubprocessHandle) -> bool:
+    """Return True only while the process still holds its PID."""
+    if isinstance(process, subprocess.Popen):
+        return process.poll() is None
+    return process.is_alive()
+
+
+def _terminate(
+    process: BaseProcess | subprocess.Popen[bytes] | _SubprocessHandle, signum: int
+) -> None:
     """Signal the child process group when the child owns one."""
-    pid = getattr(process, "pid", None)
+    if not _running(process):
+        return
+    pid = process.pid
     if pid is None:
-        inner = getattr(process, "process", None)
-        pid = getattr(inner, "pid", None)
-    if pid is None:
-        process.terminate() if signum == signal.SIGTERM else process.kill()
         return
     try:
         if os.getpgid(pid) == pid:
@@ -82,6 +90,10 @@ class _SubprocessHandle:
     def __init__(self, process: subprocess.Popen[bytes]) -> None:
         self.process = process
 
+    @property
+    def pid(self) -> int:
+        return self.process.pid
+
     def start(self) -> None:
         """Frozen children start when Popen is created."""
 
@@ -104,6 +116,10 @@ class _SubprocessHandle:
     def kill(self) -> None:
         """Kill the child."""
         self.process.kill()
+
+    def terminate(self) -> None:
+        """Terminate the child."""
+        self.process.terminate()
 
 
 def child_main() -> int:
@@ -210,7 +226,7 @@ def _worker_main(connection: Any) -> None:
 class Supervisor:
     """Own one spawned child at a time and enforce per-call deadlines."""
 
-    def __init__(self, *, on_message: Callable[[Any], None] | None = None) -> None:
+    def __init__(self, *, on_message: Callable[[Message], None] | None = None) -> None:
         self.on_message = on_message
 
     def submit(self, request: ScriptRequest) -> ScriptResult:
@@ -259,14 +275,23 @@ class Supervisor:
                     if incoming.type == "Hello":
                         sandbox_status["spawn_ms"] = (time.monotonic() - started) * 1000
                     elif incoming.type == "Caps":
-                        sandbox_status.update(incoming.payload.get("status", {}))
+                        caps = incoming.payload.get("status", {})
+                        if isinstance(caps, dict):
+                            sandbox_status.update(caps)
                     elif incoming.type == "Result":
-                        metrics = dict(incoming.payload.get("metrics") or {})
+                        raw_metrics = incoming.payload.get("metrics")
+                        metrics = dict(raw_metrics) if isinstance(raw_metrics, dict) else {}
                         metrics.update(sandbox_status)
+                        raw_error = incoming.payload.get("error")
+                        error = (
+                            {str(key): str(value) for key, value in raw_error.items()}
+                            if isinstance(raw_error, dict)
+                            else None
+                        )
                         result = ScriptResult(
                             ok=bool(incoming.payload.get("ok", False)),
                             value=incoming.payload.get("value"),
-                            error=incoming.payload.get("error"),
+                            error=error,
                             metrics=metrics,
                         )
                     elif incoming.type == "Error":

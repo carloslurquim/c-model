@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import time
 from dataclasses import asdict
@@ -130,24 +131,64 @@ def _daemon(args: argparse.Namespace, context: RuntimeContext, store: Store) -> 
     return 0
 
 
+def _unit_text(context: RuntimeContext) -> str:
+    """Render the experimental user systemd unit."""
+    executable = Path(sys.argv[0]).resolve().as_posix()
+    return (
+        "[Unit]\nDescription=C-Model scheduler\n[Service]\nType=simple\n"
+        f"WorkingDirectory={Path.cwd().resolve().as_posix()}\n"
+        f"ExecStart={executable} daemon\n"
+        "[Install]\nWantedBy=default.target\n"
+    )
+
+
+def _unit_path() -> Path:
+    """Return the user systemd unit path."""
+    return Path.home() / ".config" / "systemd" / "user" / "cmodel.service"
+
+
+def _systemctl(action: str) -> None:
+    """Run one user systemctl command when systemctl is available."""
+    try:
+        subprocess.run(["systemctl", "--user", action, "cmodel.service"], check=False)
+    except FileNotFoundError:
+        sys.stderr.write(f"cml: systemctl unavailable; skipped --user {action}\n")
+
+
+def _daemon_reload() -> None:
+    """Reload the user systemd manager when systemctl is available."""
+    try:
+        subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
+    except FileNotFoundError:
+        sys.stderr.write("cml: systemctl unavailable; skipped --user daemon-reload\n")
+
+
 def _service_command(args: argparse.Namespace, context: RuntimeContext) -> int:
-    """Install or remove the user systemd unit on explicit request."""
+    """Generate, install, enable, start, or remove the experimental user service."""
     if not context.config.experiments.jobs:
         raise CmlError("CML-E010", "service is experimental; set [experiments] jobs = true")
-    unit = context.paths.config_dir / "cmodel.service"
+    unit = _unit_path()
     action = getattr(args, "action", None)
+    if action == "generate":
+        print(_unit_text(context), end="")
+        return 0
     if action == "install":
         unit.parent.mkdir(parents=True, exist_ok=True)
-        unit.write_text(
-            "[Unit]\nDescription=C-Model scheduler\n[Service]\nType=simple\n"
-            "ExecStart=" + Path(sys.argv[0]).resolve().as_posix() + " daemon\n"
-            "[Install]\nWantedBy=default.target\n",
-            encoding="utf-8",
-        )
+        unit.write_text(_unit_text(context), encoding="utf-8")
+        _daemon_reload()
         print(unit)
+        return 0
+    if action == "enable":
+        _systemctl("enable")
+        print(f"enabled: {unit}")
+        return 0
+    if action == "start":
+        _systemctl("start")
+        print(f"started: {unit}")
         return 0
     if action == "uninstall":
         unit.unlink(missing_ok=True)
+        _daemon_reload()
         print(unit)
         return 0
     raise CmError("CM-E501", f"unknown service action: {action}")

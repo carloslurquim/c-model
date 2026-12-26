@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -189,6 +190,16 @@ def test_supervisor_denies_capabilities_in_child(tmp_path: Path) -> None:
     assert result.error["code"] == "CM-E402"
 
 
+def test_exec_requires_capability_before_subprocess(tmp_path: Path) -> None:
+    denied = execute(request(tmp_path, "exec.run", ["/bin/true"], CapabilitySet()))
+    assert denied.error is not None
+    assert denied.error["code"] == "CM-E404"
+    allowed = execute(
+        request(tmp_path, "exec.run", ["/bin/true"], CapabilitySet.from_mapping({"exec": True}))
+    )
+    assert allowed.ok is True
+
+
 def test_supervisor_kills_overdue_child(tmp_path: Path) -> None:
     result = Supervisor().submit(
         request(
@@ -209,6 +220,18 @@ def test_sandbox_command_runs_argv(env: dict[str, str], config_path: Path) -> No
     assert result.returncode == 0
     assert "ok" in result.stdout
     assert "Traceback" not in result.stderr
+
+
+def test_sandbox_command_enforces_wall_clock_timeout(
+    env: dict[str, str], config_path: Path
+) -> None:
+    env["CML_LIMITS_MAX_WALL_MS"] = "1000"
+    started = time.monotonic()
+    result = run_cml(config_path, env, "sandbox", "--", "/bin/sleep", "30", timeout=10)
+    elapsed = time.monotonic() - started
+    assert result.returncode == 5
+    assert "timed out" in result.stderr
+    assert elapsed < 5
 
 
 def test_landlock_ruleset_reports_active_or_degraded(tmp_path: Path) -> None:
@@ -390,6 +413,26 @@ def test_landlock_rejected_probe_records_degraded_and_seccomp_unavailable(
     assert strict.value.code == "CM-E702"
 
 
+def test_landlock_rejects_hostname_policy_and_missing_abi4(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import cmodel._sandbox.landlock as landlock
+
+    monkeypatch.setattr(landlock, "apply_seccomp", lambda: "active")
+    monkeypatch.setattr(landlock, "landlock_abi", lambda: 10)
+    monkeypatch.setattr(landlock, "probe_rules", lambda: {"abi": 10, "status": "active"})
+    hostname = CapabilitySet.from_mapping({"net": ["example.com"]})
+    with pytest.raises(CmError) as raised:
+        landlock.apply(hostname, script_dir=tmp_path, cwd=tmp_path, strict=True)
+    assert raised.value.code == "CM-E702"
+
+    monkeypatch.setattr(landlock, "landlock_abi", lambda: 3)
+    monkeypatch.setattr(landlock, "probe_rules", lambda: {"abi": 3, "status": "active"})
+    with pytest.raises(CmError) as unsupported:
+        landlock.apply(CapabilitySet(), script_dir=tmp_path, cwd=tmp_path, strict=True)
+    assert unsupported.value.code == "CM-E702"
+
+
 def test_network_redirect_is_revalidated(tmp_path: Path) -> None:
     import http.server
     import threading
@@ -469,3 +512,13 @@ def test_process_group_cancel_reaches_grandchild(tmp_path: Path) -> None:
         if process.poll() is None:
             _terminate(process, signal.SIGKILL)
             process.wait(timeout=2)
+
+
+def test_terminate_does_not_signal_reaped_process(monkeypatch: pytest.MonkeyPatch) -> None:
+    from cmodel.runtime.supervisor import _terminate
+
+    process = subprocess.Popen(["/bin/true"])
+    process.wait(timeout=5)
+    monkeypatch.setattr(os, "getpgid", lambda pid: pytest.fail("getpgid on a reaped PID"))
+    monkeypatch.setattr(os, "killpg", lambda pid, signum: pytest.fail("killpg on a reaped PID"))
+    _terminate(process, signal.SIGTERM)

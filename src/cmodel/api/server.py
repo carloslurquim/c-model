@@ -76,7 +76,7 @@ class ApiServer:
             return 200, "application/json", {"ok": True, "version": __version__}
         if method == "GET" and target == "/v1/models":
             return 200, "application/json", {"ok": True, "models": []}
-        if method == "GET" and target.startswith("/v1/tasks"):
+        if method == "GET" and target == "/v1/tasks":
             return 200, "application/json", {"ok": True, "tasks": []}
         if method == "POST" and target == "/v1/ask":
             try:

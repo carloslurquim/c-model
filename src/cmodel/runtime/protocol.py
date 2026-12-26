@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
-from typing import Any
 
 from .._sandbox.policy import CapabilitySet
 from ..config import LimitsConfig
+
+type JsonScalar = str | int | float | bool | None
+type JsonValue = JsonScalar | list[JsonValue] | dict[str, JsonValue]
 
 MESSAGE_TYPES = frozenset(
     {"Hello", "Caps", "Call", "Result", "Log", "Progress", "Cancel", "Done", "Error"}
@@ -23,7 +26,7 @@ class Message:
     id: str
     type: str
     ts: str
-    payload: dict[str, Any] = field(default_factory=dict)
+    payload: dict[str, JsonValue] = field(default_factory=dict)
 
     def to_json(self) -> str:
         """Serialize the envelope as a single JSON line."""
@@ -35,13 +38,21 @@ class Message:
     @classmethod
     def from_json(cls, line: str) -> Message:
         """Parse and validate one IPC line."""
-        value = json.loads(line)
-        if not isinstance(value, dict):
+        raw: object = json.loads(line)
+        if not isinstance(raw, Mapping):
             raise ValueError("IPC message must be an object")
+        value: dict[str, JsonValue] = {}
+        for key, item in raw.items():
+            if isinstance(key, str) and (
+                isinstance(item, (str, int, float, bool))
+                or item is None
+                or isinstance(item, (list, dict))
+            ):
+                value[key] = item
         kind = value.get("type")
         identifier = value.get("id")
         timestamp = value.get("ts")
-        if kind not in MESSAGE_TYPES:
+        if not isinstance(kind, str) or kind not in MESSAGE_TYPES:
             raise ValueError(f"unknown IPC message type: {kind}")
         if not isinstance(identifier, str) or not isinstance(timestamp, str):
             raise ValueError("IPC message id and ts must be strings")
@@ -49,7 +60,7 @@ class Message:
         return cls(id=identifier, type=kind, ts=timestamp, payload=payload)
 
 
-def message(kind: str, **payload: Any) -> Message:
+def message(kind: str, **payload: JsonValue) -> Message:
     """Create an IPC message with a fresh id and UTC timestamp."""
     now = datetime.now(UTC).isoformat()
     return Message(id=uuid.uuid4().hex, type=kind, ts=now, payload=payload)
@@ -61,7 +72,7 @@ class ScriptRequest:
 
     id: str
     operation: str
-    args: list[Any]
+    args: list[str]
     policy: CapabilitySet
     limits: LimitsConfig
     script_dir: str
@@ -70,37 +81,55 @@ class ScriptRequest:
     strict_sandbox: bool = False
     landlock_mode: str = "auto"
     extra_exec: tuple[str, ...] = ()
-    config: dict[str, Any] = field(default_factory=dict)
+    config: dict[str, JsonValue] = field(default_factory=dict)
     state_db: str = ""
     script_hash: str = ""
 
-    def to_object(self) -> dict[str, Any]:
+    def to_object(self) -> dict[str, JsonValue]:
         """Return a JSON-native request payload."""
-        return asdict(self)
+        limits = asdict(self.limits)
+        policy: dict[str, JsonValue] = self.policy.declaration()
+        return {
+            "id": self.id,
+            "operation": self.operation,
+            "args": list(self.args),
+            "policy": policy,
+            "limits": limits,
+            "script_dir": self.script_dir,
+            "cwd": self.cwd,
+            "timeout_s": self.timeout_s,
+            "strict_sandbox": self.strict_sandbox,
+            "landlock_mode": self.landlock_mode,
+            "extra_exec": list(self.extra_exec),
+            "config": self.config,
+            "state_db": self.state_db,
+            "script_hash": self.script_hash,
+        }
 
     @classmethod
-    def from_object(cls, value: Any) -> ScriptRequest:
+    def from_object(cls, value: object) -> ScriptRequest:
         """Rebuild a request from its JSON-native payload."""
-        if not isinstance(value, dict):
+        if not isinstance(value, Mapping):
             raise ValueError("ScriptRequest payload must be an object")
-        policy = CapabilitySet.from_mapping(value.get("policy") or {})
-        limits = LimitsConfig(**(value.get("limits") or {}))
-        extra = value.get("extra_exec") or ()
+        data = dict(value)
+        policy = CapabilitySet.from_mapping(data.get("policy") or {})
+        limits = LimitsConfig(**(data.get("limits") or {}))
+        extra = data.get("extra_exec") or ()
         return cls(
-            id=str(value["id"]),
-            operation=str(value["operation"]),
-            args=list(value.get("args") or []),
+            id=str(data["id"]),
+            operation=str(data["operation"]),
+            args=[str(item) for item in (list(data.get("args") or []))],
             policy=policy,
             limits=limits,
-            script_dir=str(value["script_dir"]),
-            cwd=str(value["cwd"]),
-            timeout_s=float(value["timeout_s"]),
-            strict_sandbox=bool(value.get("strict_sandbox", False)),
-            landlock_mode=str(value.get("landlock_mode", "auto")),
+            script_dir=str(data["script_dir"]),
+            cwd=str(data["cwd"]),
+            timeout_s=float(data["timeout_s"]),
+            strict_sandbox=bool(data.get("strict_sandbox", False)),
+            landlock_mode=str(data.get("landlock_mode", "auto")),
             extra_exec=tuple(str(item) for item in extra),
-            config=dict(value.get("config") or {}),
-            state_db=str(value.get("state_db") or ""),
-            script_hash=str(value.get("script_hash") or ""),
+            config=dict(data.get("config") or {}),
+            state_db=str(data.get("state_db") or ""),
+            script_hash=str(data.get("script_hash") or ""),
         )
 
 
@@ -109,6 +138,6 @@ class ScriptResult:
     """Result of one sandboxed execution."""
 
     ok: bool
-    value: Any = None
+    value: JsonValue = None
     error: dict[str, str] | None = None
-    metrics: dict[str, Any] = field(default_factory=dict)
+    metrics: dict[str, JsonValue] = field(default_factory=dict)

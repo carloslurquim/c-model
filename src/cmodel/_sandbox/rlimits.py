@@ -11,7 +11,7 @@ _MB = 1024 * 1024
 
 
 def apply(limits: Mapping[str, Any]) -> dict[str, str]:
-    """Apply rlimits in the child and report any degradation."""
+    """Apply rlimits in the child; RLIMIT_CPU is not a wall-clock timeout."""
     status: dict[str, str] = {}
     values: dict[int, int] = {
         resource.RLIMIT_AS: int(limits.get("max_memory_mb", 256)) * _MB,
