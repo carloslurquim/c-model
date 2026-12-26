@@ -2,6 +2,34 @@
 
 `cml` dispatches commands through `cml.cli.parser` and `cml.cli.dispatch`.
 
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `ask` | Ask a model one question |
+| `chat` | Interactive terminal chat |
+| `run` | Run a CM script in a sandbox |
+| `repl` | CM read-eval-print loop |
+| `tasks` | Task and run management |
+| `schedule` | Schedule management |
+| `daemon` | Run scheduler and supervisor |
+| `models` | List installed models |
+| `pull` | Download a model |
+| `model` | Model registry operations |
+| `rm` | Delete a model |
+| `ps` | List loaded models |
+| `browser` | Experimental browser detection |
+| `sandbox` | Run a command under policy |
+| `experiments` | Manage feature flags |
+| `serve` | Experimental loopback API |
+| `doctor` | Show environment diagnostics |
+| `config` | Show or edit configuration |
+| `status` | Show system metrics |
+| `temp` | Show CPU temperature |
+
+Global options are `-h/--help`, `--version`, `--config PATH`, `--json`,
+`--no-color`, `--plain`, `--quiet`, `--verbose`, and `--debug`.
+
 ## Minimal commands
 
 ```sh

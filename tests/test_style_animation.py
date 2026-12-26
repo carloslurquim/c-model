@@ -17,9 +17,9 @@ from cml.llm.stub.server import StubConfig, StubOllamaServer
 
 def test_blue_theme_and_no_color_output(tmp_path: Path) -> None:
     with (tmp_path / "tty").open("w", encoding="utf-8") as output:
-        Console(
-            file=output, force_terminal=True, color_system="truecolor", no_color=False
-        ).print(style.accent("heading"))
+        Console(file=output, force_terminal=True, color_system="truecolor", no_color=False).print(
+            style.accent("heading")
+        )
     assert "\x1b[38;2;37;99;235m" in (tmp_path / "tty").read_text(encoding="utf-8")
     with (tmp_path / "plain").open("w", encoding="utf-8") as output:
         Console(file=output, force_terminal=False, no_color=True).print(style.accent("heading"))
@@ -47,9 +47,7 @@ def test_spinner_is_silent_without_tty(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.parametrize("key", ["NO_COLOR", "CML_REDUCED_MOTION"])
-def test_animation_disabled_by_environment(
-    monkeypatch: pytest.MonkeyPatch, key: str
-) -> None:
+def test_animation_disabled_by_environment(monkeypatch: pytest.MonkeyPatch, key: str) -> None:
     monkeypatch.setattr(
         style, "console", lambda **kwargs: type("Console", (), {"is_terminal": True})()
     )
@@ -127,6 +125,4 @@ def test_cm_e702_only_in_landlock() -> None:
         check=False,
     )
     for line in result.stdout.splitlines():
-        assert any(
-            allowed in line for allowed in ("sandbox/landlock.py", "errors.py")
-        ), line
+        assert any(allowed in line for allowed in ("sandbox/landlock.py", "errors.py")), line
