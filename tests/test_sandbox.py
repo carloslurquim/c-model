@@ -13,30 +13,28 @@ from typing import Any
 
 import pytest
 
-from cml.config import LimitsConfig
-from cml.dsl import builtins
-from cml.dsl.builtins import browser_mod, jobs_mod, net_mod
-from cml.errors import CmError, CmlError
-from cml.runtime.executor import execute
-from cml.runtime.protocol import Message, ScriptRequest, message
-from cml.runtime.supervisor import Supervisor
-from cml.sandbox import linux as sandbox_linux
-from cml.sandbox.landlock import apply as apply_landlock
-from cml.sandbox.linux import landlock_abi
-from cml.sandbox.policy import (
+from cmodel._sandbox import linux as sandbox_linux
+from cmodel._sandbox.landlock import apply as apply_landlock
+from cmodel._sandbox.linux import landlock_abi
+from cmodel._sandbox.policy import (
     CapabilitySet,
     authorize_fs_read,
     authorize_fs_write,
     authorize_net,
 )
-from cml.sandbox.seccomp import available as seccomp_available
+from cmodel._sandbox.seccomp import available as seccomp_available
+from cmodel.config import LimitsConfig
+from cmodel.errors import CmError
+from cmodel.runtime.executor import execute
+from cmodel.runtime.protocol import Message, ScriptRequest, message
+from cmodel.runtime.supervisor import Supervisor
 
 from .conftest import run_cml
 
 
 def _claim_once(path: Path, run_id: str, start: Any, results: Any) -> None:
     """Claim one run from an independent child process."""
-    from cml.runtime.store import Store
+    from cmodel.runtime.store import Store
 
     store = Store(path)
     start.wait()
@@ -95,7 +93,7 @@ def test_no_new_privs_failure_is_fatal(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.skipif(not seccomp_available(), reason="libseccomp unavailable")
 def test_active_seccomp_filter_blocks_ptrace() -> None:
     code = (
-        "from cml.sandbox.seccomp import apply; assert apply() == 'active'; "
+        "from cmodel._sandbox.seccomp import apply; assert apply() == 'active'; "
         "import ctypes, sys; "
         "libc = ctypes.CDLL(None, use_errno=True); "
         "libc.syscall(101, 0, 0, 0, 0, 0, 0, 0); "
@@ -224,7 +222,7 @@ def test_landlock_ruleset_reports_active_or_degraded(tmp_path: Path) -> None:
 def test_landlock_four_states_keep_capability_checks_authoritative(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    import cml.sandbox.landlock as landlock
+    import cmodel._sandbox.landlock as landlock
 
     policy = CapabilitySet.from_mapping({"fs_read": ["./data"]})
     secret = tmp_path.parent / "secret.txt"
@@ -267,11 +265,13 @@ def test_landlock_four_states_keep_capability_checks_authoritative(
 def test_landlock_rejected_probe_records_degraded_and_seccomp_unavailable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    import cml.sandbox.landlock as landlock
+    import cmodel._sandbox.landlock as landlock
 
     monkeypatch.setattr(landlock, "apply_seccomp", lambda: "unavailable")
+
     def probe() -> dict[str, object]:
         return {"abi": 6, "status": "degraded", "reason": "create errno 1"}
+
     policy = CapabilitySet.from_mapping({})
     status = landlock.apply(policy, script_dir=tmp_path, cwd=tmp_path, probe=probe)
     assert status["landlock"] == "degraded"
@@ -298,20 +298,17 @@ def test_network_redirect_is_revalidated(tmp_path: Path) -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        context = builtins.BuiltinContext(
-            policy=CapabilitySet.from_mapping({"net": ["127.0.0.1"]}),
-            limits=LimitsConfig(),
-            script_dir=tmp_path,
-            cwd=tmp_path,
-            state_db=tmp_path / "state.db",
-            script_hash="test",
-            config={},
-            env={},
-            clock=lambda: 1.0,
-        )
+        from cmodel import net
+        from cmodel.capabilities import cap
+
         url = f"http://127.0.0.1:{server.server_address[1]}/start"
+
+        @cap(net=["127.0.0.1"])
+        def fetch() -> str:
+            return net.get(url)
+
         with pytest.raises(CmError) as denied:
-            net_mod.call("get", [url], context)
+            fetch()
         assert denied.value.code == "CM-E402"
     finally:
         server.shutdown()
@@ -319,54 +316,8 @@ def test_network_redirect_is_revalidated(tmp_path: Path) -> None:
         thread.join(timeout=1)
 
 
-def test_browser_eval_js_requires_explicit_capability(tmp_path: Path) -> None:
-    class FakeBackend:
-        def call(self, name: str, args: list[object]) -> str:
-            return "ok"
-
-    def make_context(policy: CapabilitySet) -> builtins.BuiltinContext:
-        return builtins.BuiltinContext(
-            policy=policy,
-            limits=LimitsConfig(),
-            script_dir=tmp_path,
-            cwd=tmp_path,
-            state_db=tmp_path / "state.db",
-            script_hash="test",
-            config={"experiment_browser": True, "browser_backend": FakeBackend()},
-            env={},
-            clock=lambda: 1.0,
-        )
-
-    browser = CapabilitySet.from_mapping({"browser": True})
-    with pytest.raises(CmError) as denied:
-        browser_mod.call("eval_js", ["1", "return 1"], make_context(browser))
-    assert denied.value.code == "CM-E406"
-    allowed = CapabilitySet.from_mapping({"browser": True, "allow_js": True})
-    assert browser_mod.call("eval_js", ["1", "return 1"], make_context(allowed)) == "ok"
-
-
-def test_jobs_spawn_is_experimental(tmp_path: Path) -> None:
-    context = builtins.BuiltinContext(
-        policy=CapabilitySet(),
-        limits=LimitsConfig(),
-        script_dir=tmp_path,
-        cwd=tmp_path,
-        state_db=tmp_path / "state.db",
-        script_hash="test",
-        config={},
-        env={},
-        clock=lambda: 1.0,
-    )
-    with pytest.raises(CmlError) as gated:
-        jobs_mod.call("spawn", ["worker", []], context)
-    assert gated.value.code == "CML-E010"
-    context.config["experiment_jobs"] = True
-    context.job_handles["callback"] = lambda name, args: 42
-    assert jobs_mod.call("spawn", ["worker", []], context) == "1"
-
-
 def test_process_group_cancel_reaches_grandchild(tmp_path: Path) -> None:
-    from cml.runtime.supervisor import _terminate
+    from cmodel.runtime.supervisor import _terminate
 
     pid_file = tmp_path / "grandchild.pid"
     process = subprocess.Popen(
@@ -393,7 +344,10 @@ def test_process_group_cancel_reaches_grandchild(tmp_path: Path) -> None:
             stat = Path(f"/proc/{child_pid}/stat")
             if not stat.exists():
                 return True
-            fields = stat.read_text(encoding="utf-8").rsplit(")", 1)[1].split()
+            try:
+                fields = stat.read_text(encoding="utf-8").rsplit(")", 1)[1].split()
+            except FileNotFoundError:
+                return True
             return bool(fields) and fields[0] == "Z"
 
         for _ in range(100):

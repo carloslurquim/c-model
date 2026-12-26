@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from cml.cli.commands.ask import _collect
-from cml.llm.client import ensure_no_proxy
-from cml.llm.streaming import StreamChunk, StreamMetrics, coalesce
-from cml.llm.stub.server import StubConfig, StubOllamaServer
+from cmodel._llm.client import ensure_no_proxy
+from cmodel._llm.streaming import StreamChunk, StreamMetrics, coalesce
+from cmodel._llm.stub.server import StubConfig, StubOllamaServer
+from cmodel.cli.commands.ask import _collect
 
 from .conftest import cml_env, run_cml
 
@@ -156,7 +156,7 @@ def test_sigint_cancels_stream(
     create = stub_server
     server = create(StubConfig(chat_delay_ms=600, chat_chunks=("a", "b", "c", "d")))
     process = subprocess.Popen(
-        [sys.executable, "-m", "cml", "--config", str(config_path), "ask", "hi", "--stream"],
+        [sys.executable, "-m", "cmodel", "--config", str(config_path), "ask", "hi", "--stream"],
         cwd=ROOT,
         env=cml_env(env, server),
         stdout=subprocess.PIPE,
@@ -199,7 +199,7 @@ def test_sigint_cancels_pull(
     create = stub_server
     server = create(StubConfig(pull_total=100, pull_steps=60))
     process = subprocess.Popen(
-        [sys.executable, "-m", "cml", "--config", str(config_path), "pull", "qwen3:1.7b"],
+        [sys.executable, "-m", "cmodel", "--config", str(config_path), "pull", "qwen3:1.7b"],
         cwd=ROOT,
         env=cml_env(env, server),
         stdout=subprocess.PIPE,
@@ -236,7 +236,7 @@ def test_chat_commands_and_interrupts(
 
     server = create(StubConfig(chat_delay_ms=500, chat_chunks=("a",) * 5))
     process = subprocess.Popen(
-        [sys.executable, "-m", "cml", "--config", str(config_path), "chat"],
+        [sys.executable, "-m", "cmodel", "--config", str(config_path), "chat"],
         cwd=ROOT,
         env=cml_env(env, server),
         stdin=subprocess.PIPE,

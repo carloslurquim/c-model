@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from cml.llm.stub.server import StubConfig, StubOllamaServer
+from cmodel._llm.stub.server import StubConfig, StubOllamaServer
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -67,7 +67,7 @@ def run_cml(
 ) -> subprocess.CompletedProcess[str]:
     """Run cml from the source tree with an isolated config."""
     return subprocess.run(
-        [sys.executable, "-m", "cml", "--config", str(config), *args],
+        [sys.executable, "-m", "cmodel", "--config", str(config), *args],
         cwd=ROOT,
         env=env,
         input=input_text,

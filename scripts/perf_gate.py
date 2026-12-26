@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from cml.llm.stub.server import StubConfig, StubOllamaServer
+from cmodel._llm.stub.server import StubConfig, StubOllamaServer
 
 BUDGETS_MS = {"--version": 30.0, "--help": 60.0}
 SLACK = 1.2
@@ -58,7 +58,7 @@ def environment() -> dict[str, str]:
 
 def command(flag: str) -> list[str]:
     """Build the command used for one fast-path measurement."""
-    return [sys.executable, "-m", "cml", flag]
+    return [sys.executable, "-m", "cmodel", flag]
 
 
 def measure(flag: str) -> float:
@@ -76,7 +76,7 @@ def measure(flag: str) -> float:
 
 def import_costs(flag: str) -> list[tuple[int, str]]:
     """Return the largest self import costs from an -X importtime run."""
-    cmd = [sys.executable, "-X", "importtime", "-m", "cml", flag]
+    cmd = [sys.executable, "-X", "importtime", "-m", "cmodel", flag]
     result = subprocess.run(cmd, env=environment(), capture_output=True, text=True)
     rows: list[tuple[int, str]] = []
     for line in result.stderr.splitlines():
@@ -109,7 +109,7 @@ def _isolated_env(tmp: Path, stub: StubOllamaServer) -> dict[str, str]:
 
 def measure_ask_prehttp() -> tuple[float, float]:
     """Return median and first-run main-to-first-request time in milliseconds."""
-    from cml.cli.parser import main
+    from cmodel.cli.parser import main
 
     stub = StubOllamaServer(StubConfig(chat_chunks=("x",)))
     stub.start_thread()
@@ -227,17 +227,12 @@ def measure_spawn() -> tuple[float, float]:
 
 
 def measure_parse() -> float:
-    """Return median parse-plus-typecheck time for a 200-line program."""
-    from cml.dsl.parser import parse
-    from cml.dsl.typesys import check
-    from cml.sandbox.policy import CapabilitySet
-
-    body = "\n".join(f"  let v{i}: int = {i} + 1" for i in range(196))
-    source = f"@cap(store=true)\nflow main {{\n{body}\n}}\n"
+    """Return median Python compile time for a 200-line program."""
+    source = "\n".join(f"value_{index} = {index} + 1" for index in range(200))
     samples: list[float] = []
     for _ in range(REPEATS + WARMUPS):
         started = time.perf_counter()
-        check(parse(source), CapabilitySet.from_mapping({"store": True}))
+        compile(source, "<benchmark>", "exec")
         samples.append((time.perf_counter() - started) * 1000)
     return statistics.median(samples[WARMUPS:])
 
@@ -267,7 +262,7 @@ def _zip_size_mb(path: Path) -> float:
 
 def _bundle_excludes_dev_modules() -> bool:
     """Check that dev-only packages are absent from the built archive."""
-    spec = (ROOT / "cml.spec").read_text(encoding="utf-8")
+    spec = (ROOT / "cmodel.spec").read_text(encoding="utf-8")
     return all(name in spec for name in ("mypy", "pytest", "ruff", "playwright"))
 
 
@@ -358,7 +353,7 @@ def _run_gates(importtime: bool) -> int:
     status_ok = bundle_status <= BUNDLE_STATUS_BUDGET_MS
     failures += not status_ok
     dir_mb = _dir_size_mb(ROOT / "dist" / "cml")
-    zip_mb = _zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.2.3.zip")
+    zip_mb = _zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.3.0.zip")
     size_ok = dir_mb <= BUNDLE_DIR_BUDGET_MB and zip_mb <= BUNDLE_ZIP_BUDGET_MB * ZIP_SLACK
     failures += not size_ok
     excluded_ok = _bundle_excludes_dev_modules()

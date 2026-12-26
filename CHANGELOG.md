@@ -10,6 +10,27 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 - Plan a Python plugin runtime behind the python_plugins experiment flag.
 - Plan remote tools behind the remote_tools experiment flag.
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- Importable `cmodel` library with scoped capabilities, Ollama chat/streaming, filesystem, network, system, store, jobs, time, notify, config, and sandbox APIs.
+- Sandboxed `cml run script.py` runner and public Python scripting reference.
+
+### Changed
+
+- Distribution and import package renamed to `cmodel`; the binary remains `cml`.
+- Scheduler registers Python script units with explicit interval or cron options.
+- Documentation, site, metrics, and examples use Python scripting.
+
+### Removed
+
+- Default CM repl and `.cm` runner surface; sources remain recoverable in `.internal/experimental/cm/`.
+
+### Fixed
+
+- Runner import, capability, environment, output, and archive boundaries are enforced.
+
 ## [0.2.3] - 2026-12-26
 
 ### Fixed

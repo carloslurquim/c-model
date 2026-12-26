@@ -9,3 +9,5 @@
 - `cml serve` is experimental. Set `[experiments] api = true` and `[api] enabled = true`.
 - Reduce `core.num_ctx` when the first token is slow.
 - `cml --plain` disables color and terminal control sequences.
+- `.cm` scripts and the CM repl are archived in `.internal/experimental/cm/`;
+  migrate scripts to Python and `cmodel` as described in [Python scripting](python-scripting.md).

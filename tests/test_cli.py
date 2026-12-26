@@ -12,11 +12,11 @@ from pathlib import Path
 
 import psutil  # type: ignore[import-untyped]
 
-from cml import __version__
-from cml.api.auth import authorized, ensure_token
-from cml.cli import style
-from cml.cli.commands.status import run as status_run
-from cml.util.telemetry import format_status, system_metrics
+from cmodel import __version__
+from cmodel.api.auth import authorized, ensure_token
+from cmodel.cli import style
+from cmodel.cli.commands.status import run as status_run
+from cmodel.util.telemetry import format_status, system_metrics
 
 from .conftest import run_cml
 
@@ -28,7 +28,7 @@ HEAVY = ("ollama", "rich", "textual", "psutil", "websockets", "sqlite3")
 def run_cli(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
     """Run cml from the source tree."""
     return subprocess.run(
-        [sys.executable, "-m", "cml", *args],
+        [sys.executable, "-m", "cmodel", *args],
         cwd=ROOT,
         env=env,
         capture_output=True,
@@ -64,8 +64,8 @@ def doctor_lines(monkeypatch: object, config_path: Path) -> str:
 
     from rich.console import Console
 
-    import cml.cli.commands.doctor as doctor
-    from cml.cli import style
+    import cmodel.cli.commands.doctor as doctor
+    from cmodel.cli import style
 
     monkeypatch.setattr(doctor, "_fetch_json", lambda url, timeout=2.0: None)
     monkeypatch.setattr(doctor, "landlock_abi", lambda: 10)
@@ -92,7 +92,7 @@ def test_version_and_ascii_fallback() -> None:
 
 
 def test_help_matches_argparse() -> None:
-    import cml.cli.parser as parser_module
+    import cmodel.cli.parser as parser_module
 
     result = run_cli("--help")
     assert result.returncode == 0
@@ -126,7 +126,7 @@ def test_usage_without_tty_keeps_fast_imports() -> None:
     assert result.returncode == 0
     assert "cml --help" in result.stdout
     code = (
-        "import cml.cli.parser, sys; "
+        "import cmodel.cli.parser, sys; "
         "print([name for name in "
         "('rich', 'textual', 'ollama', 'psutil', 'sqlite3') if name in sys.modules])"
     )
@@ -184,7 +184,7 @@ def test_minimal_bundle_commands(tmp_path: Path) -> None:
 def test_minimal_commands_have_no_heavy_imports() -> None:
     code = (
         "import sys\n"
-        "from cml.cli.parser import build_parser\n"
+        "from cmodel.cli.parser import build_parser\n"
         "build_parser().parse_args(['config', 'show'])\n"
         "print([name for name in "
         "('ollama','rich','textual','psutil','websockets','sqlite3') if name in sys.modules])"
@@ -233,7 +233,7 @@ def test_status_reads_psutil_and_formats_percentages(monkeypatch: object, capsys
 
 
 def test_doctor_reports_model_state(env: dict[str, str], config_path: Path) -> None:
-    from cml.llm.stub.server import StubOllamaServer
+    from cmodel._llm.stub.server import StubOllamaServer
 
     from .conftest import cml_env
 
@@ -266,7 +266,7 @@ def test_doctor_reports_install_help(env: dict[str, str], config_path: Path) -> 
 def test_doctor_reports_effective_landlock_enforcement(
     monkeypatch: object, config_path: Path
 ) -> None:
-    import cml.cli.commands.doctor as doctor
+    import cmodel.cli.commands.doctor as doctor
 
     monkeypatch.setattr(
         doctor, "probe_rules", lambda: {"abi": 10, "status": "active", "reason": "ok"}
@@ -284,7 +284,7 @@ def test_doctor_reports_effective_landlock_enforcement(
 
 
 def test_api_requires_token_and_streams_sse(tmp_path: Path) -> None:
-    from cml.api.server import ApiServer
+    from cmodel.api.server import ApiServer
 
     server = ApiServer(tmp_path / "api.token", port=0)
 
@@ -403,7 +403,7 @@ def test_no_args_prints_welcome_without_tui() -> None:
 
 
 def test_style_helpers_and_streams(monkeypatch: object, capsys: object) -> None:
-    from cml.cli import style
+    from cmodel.cli import style
 
     monkeypatch.setenv("NO_COLOR", "1")
     assert style.console().no_color is True
@@ -458,12 +458,7 @@ def test_scrubbed_no_color_has_no_ansi(tmp_path: Path) -> None:
 def test_configuration_errors_do_not_use_cm_e702(
     env: dict[str, str], config_path: Path, tmp_path: Path
 ) -> None:
-    script = tmp_path / "bad-cap.cm"
-    script.write_text("@cap(bogus=true)\nflow main {}\n", encoding="utf-8")
-    cases = (
-        ("run", str(script)),
-        ("experiments", "enable", "bogus"),
-    )
+    cases = (("experiments", "enable", "bogus"),)
     for command in cases:
         result = run_cml(config_path, env, *command)
         assert result.returncode == 1

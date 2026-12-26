@@ -1,0 +1,107 @@
+"""Public cmodel library behavior without live services."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+from cmodel import Chat, cap, fs, store
+from cmodel.capabilities import current_caps
+from cmodel.errors import CmError
+
+
+def test_light_import_and_filesystem_capabilities(tmp_path: Path) -> None:
+    assert "ollama" not in sys.modules
+    target = tmp_path / "data/report.txt"
+    fs.write_text(target, "ok")
+    assert fs.read_text(target) == "ok"
+    assert fs.exists(target)
+    assert fs.mkdir_p(tmp_path / "other").is_dir()
+
+    @cap(fs_read=[tmp_path], fs_write=[tmp_path / "data"])
+    def scoped() -> str:
+        assert current_caps() is not None
+        return fs.read_text(target)
+
+    assert scoped() == "ok"
+    assert current_caps() is None
+
+    @cap(fs_read=[tmp_path / "other"])
+    def denied() -> str:
+        return fs.read_text(target)
+
+    with pytest.raises(CmError) as raised:
+        denied()
+    assert raised.value.code == "CM-E401"
+
+
+def test_nested_capabilities_narrow_and_reset(tmp_path: Path) -> None:
+    allowed = tmp_path / "allowed"
+    allowed.write_text("yes", encoding="utf-8")
+
+    @cap(fs_read=[tmp_path])
+    def outer() -> None:
+        @cap(fs_read=[])
+        def inner() -> None:
+            with pytest.raises(CmError):
+                fs.read_text(allowed)
+
+        inner()
+        assert fs.read_text(allowed) == "yes"
+
+    outer()
+
+
+def test_llm_stream_and_chat_history(monkeypatch: pytest.MonkeyPatch) -> None:
+    from cmodel import llm
+
+    class Provider:
+        async def stream(self, messages: list[dict[str, str]], **options: object):  # type: ignore[no-untyped-def]
+            for text in ("Hello", " world"):
+                yield text
+
+    monkeypatch.setattr(llm, "_provider", lambda: Provider())
+    assert llm.ask("hi") == "Hello world"
+    chat = Chat(model="test")
+    assert chat.send("hi") == "Hello world"
+    assert [message["role"] for message in chat.messages] == ["user", "assistant"]
+
+
+def test_config_and_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("CMODEL_STATE_DB", str(tmp_path / "state.db"))
+    monkeypatch.setenv("CMODEL_CORE_NUM_PREDICT", "99")
+    from cmodel import config
+
+    assert config.get("core.num_predict") == 99
+    config.set("core.model", "synthetic")
+    assert config.get("core.model") == "synthetic"
+    store.set("answer", {"value": 42})
+    assert store.get("answer") == {"value": 42}
+    assert store.delete("answer") is True
+    assert store.get("answer") is None
+
+
+def test_sys_and_sandbox_probe() -> None:
+    from cmodel import sandbox
+    from cmodel import sys as csys
+
+    assert csys.cpu_percent(0) >= 0
+    assert csys.memory_percent() >= 0
+    assert isinstance(sandbox.available(), bool)
+
+
+def test_llm_ollama_stub_full_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    from cmodel import llm
+    from cmodel._llm.stub.server import StubConfig, StubOllamaServer
+
+    server = StubOllamaServer(StubConfig(chat_chunks=("full", " stream", " response")))
+    server.start_thread()
+    monkeypatch.setenv("CML_OLLAMA_HOST", server.host)
+    try:
+        assert llm.ask("hello") == "full stream response"
+        assert llm.models() == ["qwen3:1.7b"]
+    finally:
+        server.stop_thread()

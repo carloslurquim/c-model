@@ -3,8 +3,8 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "c-model"
-version = "0.2.3"
+name = "cmodel"
+version = "0.3.0"
 description = "C-Model: a self-contained Linux CLI runtime"
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
@@ -32,10 +32,10 @@ dev = [
 ]
 
 [project.scripts]
-cml = "cml.__main__:main"
+cml = "cmodel.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/cml"]
+packages = ["src/cmodel"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

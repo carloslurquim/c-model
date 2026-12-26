@@ -1,6 +1,6 @@
 # Configuration
 
-C-Model reads defaults, then a TOML file, then `CML_*` environment variables,
+C-Model reads defaults, then a TOML file, then `CMODEL_*`/`CML_*` environment variables,
 then CLI flags. The config path is printed by `cml config path`. Defaults are
 printed by `cml config show`. Read-only config commands do not create files.
 
@@ -59,8 +59,9 @@ jobs = false
 api = false
 ```
 
-Environment variables use the `CML_` prefix and uppercase section keys, such
-as `CML_OLLAMA_HOST` and `CML_CORE_TIMEOUT_S`. Invalid keys and values are
+Environment variables use uppercase section keys, such as `CMODEL_OLLAMA_HOST`
+and `CMODEL_CORE_NUM_PREDICT`; existing `CML_*` names remain supported by the CLI.
+Invalid keys and values are
 reported as `CML-CFG-*` errors with a suggestion when a close key exists.
 
 Strict sandbox mode uses one precedence order: `run --strict-sandbox`, then

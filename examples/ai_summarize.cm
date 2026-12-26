@@ -1,7 +1,0 @@
-@cap(fs_read=["./data"], fs_write=["./out"], llm=true)
-
-flow summarize {
-  let text: str = fs.read_text("./data/input.txt")
-  let summary: str = llm.ask("Summarize this text concisely: " + text)
-  fs.write_text("./out/summary.txt", summary)
-}

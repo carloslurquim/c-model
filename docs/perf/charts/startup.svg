@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="194" viewBox="0 0 720 194">
-<rect width="100%" height="100%" fill="#fff"/>
-<text x="16" y="24" font-family="system-ui" font-size="13" fill="#000">Startup probes: actual vs limit (ms)</text>
-<text x="16" y="53" font-family="system-ui" font-size="11" fill="#000">--version source</text>
-<rect x="210" y="43" width="38.1" height="16" fill="#2DD4BF"/>
-<text x="254.1" y="55" font-family="system-ui" font-size="11" fill="#000">38.1 / 36.0</text>
-<text x="16" y="83" font-family="system-ui" font-size="11" fill="#000">--version bundle</text>
-<rect x="210" y="73" width="38.1" height="16" fill="#2DD4BF"/>
-<text x="254.1" y="85" font-family="system-ui" font-size="11" fill="#000">38.1 / 36.0</text>
-<text x="16" y="113" font-family="system-ui" font-size="11" fill="#000">--help source</text>
-<rect x="210" y="103" width="50.0" height="16" fill="#2DD4BF"/>
-<text x="266.0" y="115" font-family="system-ui" font-size="11" fill="#000">50.0 / 72.0</text>
-<text x="16" y="143" font-family="system-ui" font-size="11" fill="#000">status bundle</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="194" viewBox="0 0 720 194" role="img" aria-label="Startup probes: actual vs limit (ms)">
+<rect width="100%" height="100%" fill="#08111F"/>
+<text x="16" y="24" font-family="system-ui" font-size="13" fill="#38BDF8">Startup probes: actual vs limit (ms)</text>
+<text x="16" y="53" font-family="system-ui" font-size="11" fill="#D9DBDF">--version source</text>
+<rect x="210" y="43" width="38.1" height="16" fill="#2563EB"/>
+<text x="254.1" y="55" font-family="system-ui" font-size="11" fill="#93C5FD">38.1 / 36.0</text>
+<text x="16" y="83" font-family="system-ui" font-size="11" fill="#D9DBDF">--version bundle</text>
+<rect x="210" y="73" width="7.9" height="16" fill="#60A5FA"/>
+<text x="223.9" y="85" font-family="system-ui" font-size="11" fill="#93C5FD">7.9 / 36.0</text>
+<text x="16" y="113" font-family="system-ui" font-size="11" fill="#D9DBDF">--help source</text>
+<rect x="210" y="103" width="50.0" height="16" fill="#2563EB"/>
+<text x="266.0" y="115" font-family="system-ui" font-size="11" fill="#93C5FD">50.0 / 72.0</text>
+<text x="16" y="143" font-family="system-ui" font-size="11" fill="#D9DBDF">status bundle</text>
 <rect x="210" y="133" width="87.2" height="16" fill="#60A5FA"/>
-<text x="303.2" y="145" font-family="system-ui" font-size="11" fill="#000">87.2 / 144.0</text>
-<text x="16" y="173" font-family="system-ui" font-size="11" fill="#000">ask pre-HTTP source</text>
-<rect x="210" y="163" width="42.6" height="16" fill="#2DD4BF"/>
-<text x="258.6" y="175" font-family="system-ui" font-size="11" fill="#000">42.6 / 420.0</text>
+<text x="303.2" y="145" font-family="system-ui" font-size="11" fill="#93C5FD">87.2 / 144.0</text>
+<text x="16" y="173" font-family="system-ui" font-size="11" fill="#D9DBDF">ask pre-HTTP source</text>
+<rect x="210" y="163" width="42.6" height="16" fill="#2563EB"/>
+<text x="258.6" y="175" font-family="system-ui" font-size="11" fill="#93C5FD">42.6 / 420.0</text>
 </svg>

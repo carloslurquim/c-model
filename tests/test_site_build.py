@@ -17,6 +17,10 @@ def test_site_discovers_documents_and_rewrites_links(tmp_path: Path) -> None:
     shutil.copy2("site/index.html", tmp_path / "site/index.html")
     shutil.copy2("site/style.css", tmp_path / "site/style.css")
     shutil.copy2("docs/banner.png", tmp_path / "docs/banner.png")
+    shutil.copy2(
+        "docs/perf/charts/build-metrics.svg",
+        tmp_path / "docs/perf/charts/build-metrics.svg",
+    )
     (tmp_path / "docs/new.md").write_text("# New page\n\n[CLI](cli.md)\n", encoding="utf-8")
     (tmp_path / "docs/cli.md").write_text("# CLI\n", encoding="utf-8")
     for name in (
@@ -28,9 +32,11 @@ def test_site_discovers_documents_and_rewrites_links(tmp_path: Path) -> None:
         "development",
         "troubleshooting",
         "performance",
+        "python-scripting",
     ):
         (tmp_path / f"docs/{name}.md").write_text(f"# {name}\n", encoding="utf-8")
     (tmp_path / "docs/perf/data.json").write_text("{}\n", encoding="utf-8")
+    (tmp_path / "docs/perf/charts/build-metrics.svg").write_text("<svg/>\n", encoding="utf-8")
     (tmp_path / "LICENSE").write_text("MIT\n", encoding="utf-8")
     output = tmp_path / "site-dist"
     build(tmp_path, output)

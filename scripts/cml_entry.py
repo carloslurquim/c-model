@@ -3,7 +3,7 @@
 import multiprocessing
 import sys
 
-from cml.__main__ import main
+from cmodel.__main__ import main
 
 multiprocessing.freeze_support()
 sys.exit(main())

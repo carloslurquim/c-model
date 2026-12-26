@@ -53,7 +53,9 @@ def check_links(paths: list[Path], root: Path) -> None:
     missing: list[str] = []
     for source in paths:
         text = source.read_text(encoding="utf-8")
-        for target in re.findall(r"(?<!!)\[[^]]*\]\(([^) ]+)", text):
+        targets = re.findall(r"\[[^]]*\]\(([^) ]+)", text)
+        targets.extend(re.findall(r'<img[^>]+src="([^"]+)"', text))
+        for target in targets:
             if urlparse(target).scheme or target.startswith(("#", "//")):
                 continue
             path = target.split("#", 1)[0]

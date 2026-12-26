@@ -1,7 +1,0 @@
-@cap(fs_write=["./out"], browser=true)
-
-flow capture {
-  let session: str = browser.open("http://127.0.0.1:8000")
-  browser.screenshot(session, "./out/page.png")
-  browser.close(session)
-}

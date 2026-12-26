@@ -22,8 +22,9 @@ uv run python scripts/render_metrics_svg.py
 
 This measures the six minimal source/bundle commands with `time.perf_counter`
 and writes privacy-safe JSON plus `dist/metrics-<version>-<sha>.svg` and
-`dist/metrics-latest.svg`. CI uploads the blue SVG as `metrics-svg`; releases
-attach it as `cml-metrics-<version>.svg`. No Ollama or network is required.
+`dist/metrics-latest.svg`. The stable documentation chart is
+`docs/perf/charts/build-metrics.svg`. CI uploads the blue SVG as `metrics-svg`;
+releases attach it as `cml-metrics-<version>.svg`. No Ollama or network is required.
 
 ## Synthetic estimator
 
@@ -41,8 +42,19 @@ CPU-bound time scales as `base × (8 / target cores) × target CPU factor ÷
 memory factor`. I/O-bound time scales by target disk factor. Sizes do not
 change. Text output prefixes estimates with `≈`.
 
-Historical charts are in [Performance data](perf/README.md):
+## Historical charts
+
+These charts use the non-authoritative sample described in
+[Performance data](perf/README.md). Values are shown against their limits.
 
 ![Startup](perf/charts/startup.svg)
+
+*Startup and request-overhead probes.*
+
 ![Bundle](perf/charts/bundle.svg)
+
+*Bundle composition by file group.*
+
 ![Gates](perf/charts/gates.svg)
+
+*All historical gate measurements.*

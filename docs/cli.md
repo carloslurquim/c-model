@@ -1,6 +1,6 @@
 # CLI
 
-`cml` dispatches commands through `cml.cli.parser` and `cml.cli.dispatch`.
+`cml` dispatches commands through `cmodel.cli.parser` and `cmodel.cli.dispatch`.
 
 ## Commands
 
@@ -8,8 +8,7 @@
 | --- | --- |
 | `ask` | Ask a model one question |
 | `chat` | Interactive terminal chat |
-| `run` | Run a CM script in a sandbox |
-| `repl` | CM read-eval-print loop |
+| `run` | Run a Python script in a sandbox |
 | `tasks` | Task and run management |
 | `schedule` | Schedule management |
 | `daemon` | Run scheduler and supervisor |
@@ -49,7 +48,8 @@ prints a summary line when it completes.
 
 ## Script commands
 
-`run` executes a `.cm` file in a spawned child. `repl` opens a CM prompt.
+`run` executes a `.py` file top-to-bottom in a spawned child. CM and its repl
+are archived in `.internal/experimental/cm/`; legacy paths fail with CM-E708.
 `sandbox` runs an arbitrary command under policy. `experiments` manages flags.
 
 ## Task commands

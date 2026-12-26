@@ -8,10 +8,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from cml.config import LimitsConfig
-from cml.runtime.protocol import ScriptRequest
-from cml.runtime.supervisor import Supervisor
-from cml.sandbox.policy import CapabilitySet
+from cmodel._sandbox.policy import CapabilitySet
+from cmodel.config import LimitsConfig
+from cmodel.runtime.protocol import ScriptRequest
+from cmodel.runtime.supervisor import Supervisor
 
 
 def main() -> None:

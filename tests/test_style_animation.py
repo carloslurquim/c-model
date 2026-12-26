@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from rich.console import Console
 
-from cml.cli import style
-from cml.llm.stub.server import StubConfig, StubOllamaServer
+from cmodel._llm.stub.server import StubConfig, StubOllamaServer
+from cmodel.cli import style
 
 
 def test_blue_theme_and_no_color_output(tmp_path: Path) -> None:
@@ -29,7 +29,7 @@ def test_blue_theme_and_no_color_output(tmp_path: Path) -> None:
 def test_no_color_environment_disables_ansi(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("NO_COLOR", "1")
     result = subprocess.run(
-        [sys.executable, "-m", "cml", "status"],
+        [sys.executable, "-m", "cmodel", "status"],
         capture_output=True,
         text=True,
         check=True,
@@ -72,7 +72,7 @@ def test_stream_tokens_returns_full_text_and_metrics() -> None:
     server = StubOllamaServer(StubConfig(chat_chunks=("Hel", "lo")))
     server.start_thread()
     try:
-        from cml.llm.client import LlmClient
+        from cmodel._llm.client import LlmClient
 
         async def scenario() -> tuple[str, object, list[str]]:
             client = LlmClient(server.host, 5)
@@ -96,7 +96,7 @@ def test_stream_tokens_returns_full_text_and_metrics() -> None:
 
 
 def test_run_spinner_uses_style_module() -> None:
-    source = Path("src/cml/cli/commands/run.py").read_text(encoding="utf-8")
+    source = Path("src/cmodel/cli/commands/run.py").read_text(encoding="utf-8")
     assert "style.spinner" in source
 
 
@@ -119,7 +119,7 @@ def test_spinner_propagates_interrupt_and_runs_no_orphan(monkeypatch: pytest.Mon
 
 def test_cm_e702_only_in_landlock() -> None:
     result = subprocess.run(
-        ["grep", "-RIn", "CM-E702", "src/cml/"],
+        ["grep", "-RIn", "CM-E702", "src/cmodel/"],
         capture_output=True,
         text=True,
         check=False,

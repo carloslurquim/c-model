@@ -32,7 +32,7 @@ def measure(command: list[str], env: dict[str, str]) -> float:
 
 def main() -> int:
     sys.path.insert(0, str(ROOT / "src"))
-    from cml import __version__
+    from cmodel import __version__
 
     git_sha = subprocess.run(
         ["git", "rev-parse", "--short=12", "HEAD"], capture_output=True, text=True, check=True
@@ -51,7 +51,7 @@ def main() -> int:
         for name in COMMANDS:
             args = name.split()
             key = name.replace(" ", "_").replace("-", "")
-            metrics[f"source_{key}_ms"] = measure([sys.executable, "-m", "cml", *args], env)
+            metrics[f"source_{key}_ms"] = measure([sys.executable, "-m", "cmodel", *args], env)
             metrics[f"bundle_{key}_ms"] = measure([str(ROOT / "dist/cml/cml"), *args], env)
     metrics["bundle_dir_bytes"] = sum(
         path.stat().st_size for path in (ROOT / "dist/cml").rglob("*") if path.is_file()

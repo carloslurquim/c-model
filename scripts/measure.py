@@ -91,19 +91,15 @@ def main() -> int:
             perf_gate._bundle_command_ms(["./dist/cml/cml", "status"]),
         )
     )
-    metrics.append(
-        metric("bundle dir MB", 50.0, perf_gate._dir_size_mb(ROOT / "dist" / "cml"))
-    )
+    metrics.append(metric("bundle dir MB", 50.0, perf_gate._dir_size_mb(ROOT / "dist" / "cml")))
     metrics.append(
         metric(
             "bundle zip MB",
             20.0,
-            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.2.3.zip"),
+            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.3.0.zip"),
         )
     )
-    condition = (
-        "idle" if load1_before <= 0.25 * (os.cpu_count() or 1) else "loaded"
-    )
+    condition = "idle" if load1_before <= 0.25 * (os.cpu_count() or 1) else "loaded"
     payload = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
         "reference-host": "linux-x86_64",

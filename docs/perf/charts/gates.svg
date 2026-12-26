@@ -1,37 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="720" height="374" viewBox="0 0 720 374">
-<rect width="100%" height="100%" fill="#fff"/>
-<text x="16" y="24" font-family="system-ui" font-size="13" fill="#000">All gates: actual vs limit</text>
-<text x="16" y="53" font-family="system-ui" font-size="11" fill="#000">--version source</text>
-<rect x="210" y="43" width="26.7" height="16" fill="#94A3B8"/>
-<text x="242.7" y="55" font-family="system-ui" font-size="11" fill="#000">38.1 / 36.0</text>
-<text x="16" y="83" font-family="system-ui" font-size="11" fill="#000">--help source</text>
-<rect x="210" y="73" width="35.0" height="16" fill="#2DD4BF"/>
-<text x="251.0" y="85" font-family="system-ui" font-size="11" fill="#000">50.0 / 72.0</text>
-<text x="16" y="113" font-family="system-ui" font-size="11" fill="#000">ask pre-HTTP source</text>
-<rect x="210" y="103" width="29.8" height="16" fill="#2DD4BF"/>
-<text x="245.8" y="115" font-family="system-ui" font-size="11" fill="#000">42.6 / 420.0</text>
-<text x="16" y="143" font-family="system-ui" font-size="11" fill="#000">first token source</text>
-<rect x="210" y="133" width="86.0" height="16" fill="#2DD4BF"/>
-<text x="302.0" y="145" font-family="system-ui" font-size="11" fill="#000">122.9 / 600.0</text>
-<text x="16" y="173" font-family="system-ui" font-size="11" fill="#000">pull updates/s</text>
-<rect x="210" y="163" width="12.0" height="16" fill="#94A3B8"/>
-<text x="228.0" y="175" font-family="system-ui" font-size="11" fill="#000">17.2 / 36.0</text>
-<text x="16" y="203" font-family="system-ui" font-size="11" fill="#000">spawn</text>
-<rect x="210" y="193" width="71.5" height="16" fill="#94A3B8"/>
-<text x="287.5" y="205" font-family="system-ui" font-size="11" fill="#000">102.1 / 96.0</text>
-<text x="16" y="233" font-family="system-ui" font-size="11" fill="#000">parse+check</text>
-<rect x="210" y="223" width="3.6" height="16" fill="#2DD4BF"/>
-<text x="219.6" y="235" font-family="system-ui" font-size="11" fill="#000">5.2 / 6.0</text>
-<text x="16" y="263" font-family="system-ui" font-size="11" fill="#000">--version bundle</text>
-<rect x="210" y="253" width="5.5" height="16" fill="#2DD4BF"/>
-<text x="221.5" y="265" font-family="system-ui" font-size="11" fill="#000">7.9 / 36.0</text>
-<text x="16" y="293" font-family="system-ui" font-size="11" fill="#000">status bundle</text>
-<rect x="210" y="283" width="61.0" height="16" fill="#2DD4BF"/>
-<text x="277.0" y="295" font-family="system-ui" font-size="11" fill="#000">87.2 / 144.0</text>
-<text x="16" y="323" font-family="system-ui" font-size="11" fill="#000">bundle dir MB</text>
-<rect x="210" y="313" width="27.8" height="16" fill="#2DD4BF"/>
-<text x="243.8" y="325" font-family="system-ui" font-size="11" fill="#000">39.7 / 60.0</text>
-<text x="16" y="353" font-family="system-ui" font-size="11" fill="#000">bundle zip MB</text>
-<rect x="210" y="343" width="14.8" height="16" fill="#2DD4BF"/>
-<text x="230.8" y="355" font-family="system-ui" font-size="11" fill="#000">21.2 / 24.0</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="374" viewBox="0 0 720 374" role="img" aria-label="All gates: actual vs limit">
+<rect width="100%" height="100%" fill="#08111F"/>
+<text x="16" y="24" font-family="system-ui" font-size="13" fill="#38BDF8">All gates: actual vs limit</text>
+<text x="16" y="53" font-family="system-ui" font-size="11" fill="#D9DBDF">--version source</text>
+<rect x="210" y="43" width="26.7" height="16" fill="#93C5FD"/>
+<text x="242.7" y="55" font-family="system-ui" font-size="11" fill="#93C5FD">38.1 / 36.0</text>
+<text x="16" y="83" font-family="system-ui" font-size="11" fill="#D9DBDF">--help source</text>
+<rect x="210" y="73" width="35.0" height="16" fill="#2563EB"/>
+<text x="251.0" y="85" font-family="system-ui" font-size="11" fill="#93C5FD">50.0 / 72.0</text>
+<text x="16" y="113" font-family="system-ui" font-size="11" fill="#D9DBDF">ask pre-HTTP source</text>
+<rect x="210" y="103" width="29.8" height="16" fill="#2563EB"/>
+<text x="245.8" y="115" font-family="system-ui" font-size="11" fill="#93C5FD">42.6 / 420.0</text>
+<text x="16" y="143" font-family="system-ui" font-size="11" fill="#D9DBDF">first token source</text>
+<rect x="210" y="133" width="86.0" height="16" fill="#2563EB"/>
+<text x="302.0" y="145" font-family="system-ui" font-size="11" fill="#93C5FD">122.9 / 600.0</text>
+<text x="16" y="173" font-family="system-ui" font-size="11" fill="#D9DBDF">pull updates/s</text>
+<rect x="210" y="163" width="12.0" height="16" fill="#93C5FD"/>
+<text x="228.0" y="175" font-family="system-ui" font-size="11" fill="#93C5FD">17.2 / 36.0</text>
+<text x="16" y="203" font-family="system-ui" font-size="11" fill="#D9DBDF">spawn</text>
+<rect x="210" y="193" width="71.5" height="16" fill="#93C5FD"/>
+<text x="287.5" y="205" font-family="system-ui" font-size="11" fill="#93C5FD">102.1 / 96.0</text>
+<text x="16" y="233" font-family="system-ui" font-size="11" fill="#D9DBDF">parse+check</text>
+<rect x="210" y="223" width="3.6" height="16" fill="#2563EB"/>
+<text x="219.6" y="235" font-family="system-ui" font-size="11" fill="#93C5FD">5.2 / 6.0</text>
+<text x="16" y="263" font-family="system-ui" font-size="11" fill="#D9DBDF">--version bundle</text>
+<rect x="210" y="253" width="5.5" height="16" fill="#2563EB"/>
+<text x="221.5" y="265" font-family="system-ui" font-size="11" fill="#93C5FD">7.9 / 36.0</text>
+<text x="16" y="293" font-family="system-ui" font-size="11" fill="#D9DBDF">status bundle</text>
+<rect x="210" y="283" width="61.0" height="16" fill="#2563EB"/>
+<text x="277.0" y="295" font-family="system-ui" font-size="11" fill="#93C5FD">87.2 / 144.0</text>
+<text x="16" y="323" font-family="system-ui" font-size="11" fill="#D9DBDF">bundle dir MB</text>
+<rect x="210" y="313" width="27.8" height="16" fill="#2563EB"/>
+<text x="243.8" y="325" font-family="system-ui" font-size="11" fill="#93C5FD">39.7 / 60.0</text>
+<text x="16" y="353" font-family="system-ui" font-size="11" fill="#D9DBDF">bundle zip MB</text>
+<rect x="210" y="343" width="14.8" height="16" fill="#2563EB"/>
+<text x="230.8" y="355" font-family="system-ui" font-size="11" fill="#93C5FD">21.2 / 24.0</text>
 </svg>

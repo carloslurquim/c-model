@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from cml.config import load_config, resolve_config_paths, strict_sandbox
-from cml.errors import ConfigError
+from cmodel.config import load_config, resolve_config_paths, strict_sandbox
+from cmodel.errors import ConfigError
 
 
 def config_path(tmp_path: Path) -> Path:

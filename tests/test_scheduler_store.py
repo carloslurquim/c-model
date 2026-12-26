@@ -12,7 +12,8 @@ from typing import Any
 
 import pytest
 
-from cml.config import (
+from cmodel._sandbox.policy import CapabilitySet
+from cmodel.config import (
     ApiConfig,
     Config,
     CoreConfig,
@@ -22,15 +23,17 @@ from cml.config import (
     PathConfig,
     SandboxConfig,
 )
-from cml.errors import CmError
-from cml.runtime.scheduler import Schedule, Scheduler, jitter_for
-from cml.runtime.store import Store
-from cml.runtime.tasks import TaskService
-from cml.sandbox.policy import CapabilitySet
+from cmodel.errors import CmError
+from cmodel.runtime.scheduler import Schedule, Scheduler, jitter_for
+from cmodel.runtime.store import Store
+from cmodel.runtime.tasks import TaskService
 
 from .conftest import run_cml
 
-SCRIPT = '@cap(store=true)\nflow main {\n  store.set("last", "1")\n}\n'
+SCRIPT = (
+    "from cmodel import cap, store\n\n@cap(store=True)\ndef main():\n"
+    '    store.set("last", "1")\n\nmain()\n'
+)
 
 
 def _claim_once(path: Path, run_id: str, start: Any, results: Any) -> None:
@@ -74,9 +77,7 @@ def test_schedules_compute_next_fire_time() -> None:
 
 
 def test_cron_accepts_fields_and_rejects_invalid_expressions() -> None:
-    assert Schedule.parse('cron("*/15 9-17 1,15 jan mon-fri")').next_after(
-        1000, jitter_s=0
-    ) > 1000
+    assert Schedule.parse('cron("*/15 9-17 1,15 jan mon-fri")').next_after(1000, jitter_s=0) > 1000
     with pytest.raises(CmError) as raised:
         Schedule.parse('cron("0 8 * *")').next_after(1000)
     assert raised.value.code == "CM-E201"
@@ -96,7 +97,7 @@ def test_jitter_is_deterministic_per_task_and_timestamp() -> None:
 
 
 def test_scheduler_fires_and_persists_runs(tmp_path: Path) -> None:
-    script = tmp_path / "scheduled.cm"
+    script = tmp_path / "scheduled.py"
     script.write_text(SCRIPT, encoding="utf-8")
     store = Store(tmp_path / "state.db")
     service = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
@@ -114,7 +115,7 @@ def test_scheduler_fires_and_persists_runs(tmp_path: Path) -> None:
 
 
 def test_overlapping_run_is_skipped_and_recorded(tmp_path: Path) -> None:
-    script = tmp_path / "overlap.cm"
+    script = tmp_path / "overlap.py"
     script.write_text(SCRIPT, encoding="utf-8")
     store = Store(tmp_path / "state.db")
     service = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
@@ -152,7 +153,7 @@ def test_two_processes_claim_one_run(tmp_path: Path) -> None:
 
 
 def test_changed_script_is_refused_before_execution(tmp_path: Path) -> None:
-    script = tmp_path / "integrity.cm"
+    script = tmp_path / "integrity.py"
     script.write_text(SCRIPT, encoding="utf-8")
     store = Store(tmp_path / "state.db")
     service = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
@@ -205,7 +206,7 @@ def test_scheduler_does_not_block_unrelated_coroutines(tmp_path: Path) -> None:
 
 
 def test_daemon_loop_runs_until_stop(tmp_path: Path) -> None:
-    script = tmp_path / "daemon.cm"
+    script = tmp_path / "daemon.py"
     script.write_text(SCRIPT, encoding="utf-8")
     store = Store(tmp_path / "state.db")
     service = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
@@ -228,18 +229,11 @@ def test_daemon_loop_runs_until_stop(tmp_path: Path) -> None:
 def test_schedule_and_tasks_commands(
     env: dict[str, str], config_path: Path, tmp_path: Path
 ) -> None:
-    script = tmp_path / "cli.cm"
-    script.write_text(
-        "@cap(store=true)\n"
-        'schedule job = every("1m") -> main\n'
-        "flow main {\n"
-        '  store.set("x", "y")\n'
-        "}\n",
-        encoding="utf-8",
-    )
-    added = run_cml(config_path, env, "schedule", "add", str(script), timeout=15)
+    script = tmp_path / "cli.py"
+    script.write_text(SCRIPT, encoding="utf-8")
+    added = run_cml(config_path, env, "schedule", "add", str(script), "--every", "1m", timeout=15)
     assert added.returncode == 0, added.stderr
     listed = run_cml(config_path, env, "schedule", "list", timeout=15)
-    assert "job" in listed.stdout
+    assert "cli" in listed.stdout
     tasks = run_cml(config_path, env, "tasks", "list", "--json", timeout=15)
     assert json.loads(tasks.stdout)["data"]
