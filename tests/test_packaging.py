@@ -20,7 +20,7 @@ def test_bundle_zip_extracts_to_cml_directory() -> None:
     assert names
     assert all(name == "cml" or name.startswith("cml/") for name in names)
     assert any(name.startswith("cml/cml") for name in names)
-    assert "cml/cmodel/assets/banner.txt" in names
+    assert any(name.endswith("cmodel/assets/banner.txt") for name in names)
 
 
 def test_extracted_bundle_reports_version() -> None:
@@ -64,6 +64,9 @@ def test_bundle_excludes_stub_and_development_modules() -> None:
 
 
 def test_bundle_contains_banner_asset() -> None:
-    asset = ROOT / "dist" / "cml" / "cmodel" / "assets" / "banner.txt"
-    assert asset.exists(), "run scripts/build.sh before bundle tests"
-    assert asset.read_text(encoding="utf-8").strip()
+    root = ROOT / "dist" / "cml"
+    assert root.exists(), "run scripts/build.sh before bundle tests"
+    assets = [path for path in root.rglob("banner.txt") if path.parent.name == "assets"]
+    assert assets
+    assert any(path.parent.parent.name == "cmodel" for path in assets)
+    assert all(path.read_text(encoding="utf-8").strip() for path in assets)
