@@ -1,4 +1,5 @@
 * text=auto eol=lf
 *.svg text
 *.png binary
+src/cmodel/assets/banner.txt -whitespace
 *.zip binary

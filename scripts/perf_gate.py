@@ -16,8 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from cmodel import __version__
 from cmodel._llm.stub.server import StubConfig, StubOllamaServer
+from cmodel.version import release_version
 
 BUDGETS_MS = {"--version": 30.0, "--help": 60.0}
 SLACK = 1.2
@@ -253,7 +253,7 @@ def _bundle_command_ms(cmd: list[str]) -> float:
 
 def artifact_zip_path() -> Path:
     """Return the expected built ZIP path for this package version."""
-    return ROOT / "dist" / f"cml-linux-x86_64-{__version__}.zip"
+    return ROOT / "dist" / f"cml-linux-x86_64-{release_version()}.zip"
 
 
 def _dir_size_mb(path: Path) -> float:

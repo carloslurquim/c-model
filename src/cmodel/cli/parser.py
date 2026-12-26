@@ -175,6 +175,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers.add_parser("status", help="show system metrics; example: cml status")
     subparsers.add_parser("temp", help="show CPU temperature; example: cml temp")
+    version = subparsers.add_parser(
+        "version",
+        help="print CLI version; example: cml version --check-github",
+    )
+    version.add_argument(
+        "--check-github", action="store_true", help="check the latest GitHub release"
+    )
     return parser
 
 

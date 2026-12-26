@@ -24,7 +24,10 @@ analysis = Analysis(
     ["scripts/cml_entry.py"],
     pathex=["src"],
     binaries=[],
-    datas=[],
+    datas=[
+        ("pyproject.toml", "cmodel"),
+        ("src/cmodel/assets/banner.txt", "cmodel/assets"),
+    ],
     hiddenimports=[
         "psutil",
         "ollama",

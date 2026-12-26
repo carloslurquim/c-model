@@ -32,11 +32,20 @@ def measure(command: list[str], env: dict[str, str]) -> float:
 
 def main() -> int:
     sys.path.insert(0, str(ROOT / "src"))
-    from cmodel import __version__
+    from cmodel.version import release_version
 
-    git_sha = subprocess.run(
-        ["git", "rev-parse", "--short=12", "HEAD"], capture_output=True, text=True, check=True
-    ).stdout.strip()
+    version = release_version()
+    try:
+        git_sha = subprocess.run(
+            ["git", "rev-parse", "--short=12", "HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=2,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        git_sha = "unknown"
     metrics: dict[str, float | int] = {}
     with tempfile.TemporaryDirectory(prefix="cml-metrics-") as temporary:
         home = Path(temporary)
@@ -56,16 +65,16 @@ def main() -> int:
     metrics["bundle_dir_bytes"] = sum(
         path.stat().st_size for path in (ROOT / "dist/cml").rglob("*") if path.is_file()
     )
-    metrics["bundle_zip_bytes"] = (ROOT / f"dist/cml-linux-x86_64-{__version__}.zip").stat().st_size
+    metrics["bundle_zip_bytes"] = (ROOT / f"dist/cml-linux-x86_64-{version}.zip").stat().st_size
     payload = {
         "schema_version": 1,
-        "version": __version__,
+        "version": version,
         "git_sha": git_sha,
         "reference_profile": "linux-x86_64-synthetic",
         "condition": "ci-or-local",
         "metrics": metrics,
     }
-    output = ROOT / f"dist/metrics-{__version__}-{git_sha}.json"
+    output = ROOT / f"dist/metrics-{version}-{git_sha}.json"
     output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     (ROOT / "dist/metrics-latest.json").write_text(
         output.read_text(encoding="utf-8"), encoding="utf-8"

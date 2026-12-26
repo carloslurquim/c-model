@@ -37,6 +37,7 @@ _COMMANDS = {
     "config": "config",
     "status": "status",
     "temp": "doctor",
+    "version": "version",
 }
 
 
@@ -60,6 +61,10 @@ def _debug(args: Namespace) -> bool:
 
 def dispatch(args: Namespace) -> int:
     """Dispatch to a command module with an explicit runtime context."""
+    if args.command == "version":
+        from .commands.version import run as version_run
+
+        return version_run(args)
     if args.command == "status":
         from .commands.status import run as status_run
 

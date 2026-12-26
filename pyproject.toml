@@ -33,6 +33,7 @@ cml = "cmodel.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/cmodel"]
+exclude = ["src/cmodel/_llm/stub"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

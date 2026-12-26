@@ -27,6 +27,7 @@ commands:
   config       show or edit configuration; example: cml config show
   status       show system metrics; example: cml status
   temp         show CPU temperature; example: cml temp
+  version      print CLI version; example: cml version --check-github
 """
 
 _COMMANDS = frozenset(_HELP_TEXT.split("commands:")[1].split())
