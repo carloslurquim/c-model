@@ -295,7 +295,7 @@ def main() -> int:
     load1 = _print_loadavg("before")
     try:
         cores = os.cpu_count() or 1
-        if load1 > 0.5 * cores:
+        if load1 > 0.25 * cores:
             if not options.allow_loaded:
                 print(
                     f"perf_gate: host loaded (load1={load1:.2f} on {cores} cores). "
