@@ -41,10 +41,12 @@ def main(argv: list[str] | None = None) -> int:
 
         return child_main()
     if "--version" in args:
-        from . import __version__
+        from .version import fast_runtime_version
 
         dash = "-" if _ascii_requested() else "\u2014"
-        sys.stdout.write(f"cml {__version__} (C-Model) {dash} MIT {dash} Carlos Lurqui\n")
+        sys.stdout.write(
+            f"cml {fast_runtime_version()} (C-Model) {dash} MIT {dash} Carlos Lurqui\n"
+        )
         return 0
     if ("-h" in args or "--help" in args) and not any(arg in _COMMANDS for arg in args):
         sys.stdout.write(_HELP_TEXT)
