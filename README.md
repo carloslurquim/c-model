@@ -21,7 +21,7 @@
 Download the latest Linux release from [GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
 
 ```sh
-unzip cml-linux-x86_64-0.2.1.zip
+unzip cml-linux-x86_64-0.2.2.zip
 cd cml
 ./cml --version
 ```

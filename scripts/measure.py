@@ -98,7 +98,7 @@ def main() -> int:
         metric(
             "bundle zip MB",
             20.0,
-            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.2.1.zip"),
+            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.2.2.zip"),
         )
     )
     condition = (

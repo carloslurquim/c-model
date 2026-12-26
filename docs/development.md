@@ -11,7 +11,7 @@ uv run mypy --strict
 ```
 
 The bundle is a PyInstaller one-directory build. `scripts/build.sh` writes
-`dist/cml/` and `dist/cml-linux-x86_64-0.2.1.zip`.
+`dist/cml/` and `dist/cml-linux-x86_64-0.2.2.zip`.
 
 `scripts/perf_gate.py` enforces startup, spawn, parse, and bundle budgets
 with 20 percent slack. The host-load guard refuses loaded hosts unless
