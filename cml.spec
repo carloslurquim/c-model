@@ -1,8 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 
-from PyInstaller.utils.hooks import collect_all, collect_submodules
-
-textual_datas, textual_binaries, textual_hidden = collect_all("textual")
+from PyInstaller.utils.hooks import collect_submodules
 
 excluded = {
     "mypy",
@@ -26,14 +24,12 @@ excluded = {
 analysis = Analysis(
     ["scripts/cml_entry.py"],
     pathex=["src"],
-    binaries=textual_binaries,
-    datas=[("src/cml/tui/assets/banner.txt", "cml/tui/assets"), *textual_datas],
+    binaries=[],
+    datas=[],
     hiddenimports=[
         "psutil",
         "ollama",
         "websockets",
-        "textual",
-        *textual_hidden,
         "cml.cli.commands.config",
         *collect_submodules("cml"),
     ],

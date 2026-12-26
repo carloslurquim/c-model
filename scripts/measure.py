@@ -77,7 +77,6 @@ def main() -> int:
     _, spawn_ms = perf_gate.measure_spawn()
     metrics.append(metric("spawn", 80.0, spawn_ms))
     metrics.append(metric("parse+check", 5.0, perf_gate.measure_parse()))
-    metrics.append(metric("TUI frame", 400.0, perf_gate.measure_tui_first_frame()))
     metrics.append(
         metric(
             "--version bundle",

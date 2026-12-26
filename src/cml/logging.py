@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 import logging.handlers
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -40,10 +39,6 @@ def configure_logging(log_file: Path, *, debug: bool = False) -> logging.Logger:
     )
     handler.setFormatter(JsonFormatter())
     logger.addHandler(handler)
-    if sys.stderr.isatty():
-        stream = logging.StreamHandler(sys.stderr)
-        stream.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
-        logger.addHandler(stream)
     return logger
 
 

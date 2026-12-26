@@ -66,13 +66,9 @@ def dispatch(args: Namespace) -> int:
         temp_args.json = getattr(args, "json", False)
         return doctor.run(temp_args, build_context(args, os.environ))
     if not args.command:
-        if sys.stdout.isatty():
-            from ..tui.app import main as tui_main
+        from .commands.welcome import run as welcome_run
 
-            tui_main()
-            return 0
-        sys.stdout.write("cml: use 'cml --help' for commands\n")
-        return 0
+        return welcome_run(args)
     module = _load(_COMMANDS.get(args.command, args.command))
     if module is None:
         sys.stderr.write(f"cml: command '{args.command}' is available in a later milestone\n")

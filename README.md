@@ -8,7 +8,7 @@
   ██████     ██      ██  ██████  ██████  ███████ ███████
 ```
 
-C-Model (`cml`) is a Linux CLI and TUI for local AI, CM scripts, and scheduled automation.
+C-Model (`cml`) is a Linux CLI for local AI, CM scripts, and scheduled automation.
 
 Install: `uv add c-model` or use the release zip.
 
@@ -30,7 +30,7 @@ cml config path                       # print config path
 cml config show                       # print default config
 cml run examples/system_report.cm     # run a sandboxed script
 cml ask "Explain Landlock briefly"    # ask the default model
-cml                                   # start the TUI in a terminal
+cml                                   # print welcome, status, and commands
 ```
 
 ## Installation
@@ -54,12 +54,11 @@ uv add c-model
 - Streaming Ollama client with model registry and pull progress.
 - Sandboxed CM runner with capabilities, rlimits, and audit logs.
 - SQLite scheduler with overlap skip and foreground daemon.
-- Textual TUI with six screens and command palettes.
 - Loopback API with bearer-token authentication.
 
 ## Quickstart
 
-The minimal commands work without Ollama, a TUI, an API, or a browser.
+The minimal commands work without Ollama, an API, or a browser.
 
 ```sh
 cml --version

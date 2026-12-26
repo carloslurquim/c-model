@@ -347,3 +347,23 @@ def test_plain_and_non_tty_output_paths() -> None:
     no_tty = run_cli()
     assert no_tty.returncode == 0
     assert "cml --help" in no_tty.stdout
+
+
+def test_no_args_prints_welcome_without_tui() -> None:
+    result = run_cli()
+    assert result.returncode == 0
+    assert "cml " in result.stdout
+    assert "Carlos Lurqui" in result.stdout
+    assert "status: cpu " in result.stdout
+    for command in (
+        "cml --version",
+        "cml --help",
+        "cml status",
+        "cml doctor",
+        "cml config path",
+        "cml config show",
+    ):
+        assert command in result.stdout
+    assert "try: cml ask ... or cml --help" in result.stdout
+    assert "cml: use 'cml --help'" not in result.stdout
+    assert "\x1b[" not in result.stdout

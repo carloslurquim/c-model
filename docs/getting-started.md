@@ -25,10 +25,10 @@ cml config path
 cml config show
 ```
 
-Then ask a model, run a script, and open the TUI:
+Then ask a model, run a script, or print the CLI welcome screen:
 
 ```sh
 cml ask "Explain Landlock in one paragraph"
 cml run examples/system_report.cm
-cml
+cml                                  # print welcome, status, and commands
 ```

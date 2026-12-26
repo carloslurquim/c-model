@@ -64,14 +64,6 @@
       "pass": true
     },
     {
-      "actual": 226.9,
-      "budget": 400.0,
-      "higher_is_better": false,
-      "limit": 480.0,
-      "name": "TUI frame",
-      "pass": true
-    },
-    {
       "actual": 7.9,
       "budget": 30.0,
       "higher_is_better": false,

@@ -79,7 +79,6 @@ def main() -> int:
         ("--help source", "--help source", None),
         ("status bundle", None, "status bundle"),
         ("ask pre-HTTP source", "ask pre-HTTP source", None),
-        ("TUI frame source", "TUI frame", None),
     ):
         key = source_key or bundle_key
         if key and key in gates:

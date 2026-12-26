@@ -26,7 +26,6 @@ ROOT = Path(__file__).resolve().parent.parent
 ASK_PREHTTP_BUDGET_MS = 350.0
 SPAWN_BUDGET_MS = 80.0
 PARSE_BUDGET_MS = 5.0
-TUI_BUDGET_MS = 400.0
 BUNDLE_VERSION_BUDGET_MS = 30.0
 BUNDLE_STATUS_BUDGET_MS = 120.0
 BUNDLE_DIR_BUDGET_MB = 50.0
@@ -243,18 +242,6 @@ def measure_parse() -> float:
     return statistics.median(samples[WARMUPS:])
 
 
-def measure_tui_first_frame() -> float:
-    """Return median wall time to a mounted Textual test app."""
-    result = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "tui_probe.py")],
-        env=environment(),
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return float(result.stdout.strip())
-
-
 def _bundle_command_ms(cmd: list[str]) -> float:
     """Return median wall time for a built binary command."""
     for _ in range(WARMUPS):
@@ -363,14 +350,7 @@ def _run_gates(importtime: bool) -> int:
         f"{'parse+check ms':<20} {PARSE_BUDGET_MS:>10.1f} "
         f"{parse_ms:>10.1f} {'PASS' if parse_ok else 'FAIL'}"
     )
-    tui_ms = measure_tui_first_frame()
-    tui_ok = tui_ms <= TUI_BUDGET_MS * SLACK
-    failures += not tui_ok
     print("\nM5 gates")
-    print(
-        f"{'TUI frame ms':<20} {TUI_BUDGET_MS:>10.1f} "
-        f"{tui_ms:>10.1f} {'PASS' if tui_ok else 'FAIL'}"
-    )
     bundle_version = _bundle_command_ms(["./dist/cml/cml", "--version"])
     version_ok = bundle_version <= BUNDLE_VERSION_BUDGET_MS
     failures += not version_ok
