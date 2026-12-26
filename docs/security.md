@@ -40,6 +40,10 @@ by default.
 
 | Code | Meaning | Exit |
 | --- | --- | --- |
+| CML-LLM-001 | Ollama is unavailable, unreachable, or timed out | 3 |
+| CML-LLM-002 | Requested model was not found | 2 |
+| CML-LLM-003 | Ollama operation failed, including an invalid model tag during pull | 4 |
+| CML-LLM-004 | Structured model output did not match the requested schema | 4 |
 | CML-E010 | Feature gated behind an experiment flag | 3 |
 | CML-CFG-001 | Unknown config key, experiment, or capability | 1 |
 | CML-CFG-002 | Invalid config value or CLI input | 1 |
