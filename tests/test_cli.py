@@ -319,8 +319,25 @@ def test_experiments_toggle_and_default(env: dict[str, str], config_path: Path) 
 
 def test_browser_status_is_available(env: dict[str, str], config_path: Path) -> None:
     result = run_cml(config_path, env, "browser", "status")
-    assert result.returncode == 0
-    assert "browser:" in result.stdout
+    assert result.returncode == 3
+    assert "experimental" in result.stderr
+
+    config_path.write_text("[experiments]\nbrowser = true\n", encoding="utf-8")
+    enabled = run_cml(config_path, env, "browser", "status")
+    assert enabled.returncode == 0
+    assert "browser:" in enabled.stdout
+
+
+def test_serve_requires_experiment(env: dict[str, str], config_path: Path) -> None:
+    result = run_cml(config_path, env, "serve")
+    assert result.returncode == 3
+    assert "experimental" in result.stderr
+
+
+def test_install_command_is_removed(env: dict[str, str], config_path: Path) -> None:
+    result = run_cml(config_path, env, "install")
+    assert result.returncode == 1
+    assert "invalid choice" in result.stderr
 
 
 def test_plain_and_non_tty_output_paths() -> None:

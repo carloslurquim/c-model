@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 
 import pytest
 
-from cml.config import load_config, resolve_config_paths
+from cml.config import load_config, resolve_config_paths, strict_sandbox
 from cml.errors import ConfigError
 
 
@@ -66,3 +67,15 @@ def test_invalid_config_reports_typed_errors(tmp_path: Path) -> None:
             {"HOME": str(env_home), "CML_CORE_THINK": "maybe"},
         )
     assert raised.value.code == "CML-CFG-002"
+
+
+def test_strict_sandbox_precedence(tmp_path: Path) -> None:
+    path = config_path(tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_text("[sandbox]\nstrict = true\n", encoding="utf-8")
+    config = load_config(path, {"HOME": str(tmp_path)})
+    args = argparse.Namespace()
+    assert strict_sandbox(args, config, {}) is True
+    assert strict_sandbox(args, config, {"CML_SANDBOX_STRICT": "false"}) is False
+    args.strict_sandbox = True
+    assert strict_sandbox(args, config, {"CML_SANDBOX_STRICT": "false"}) is True

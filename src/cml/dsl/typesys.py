@@ -5,47 +5,8 @@ from __future__ import annotations
 from ..errors import CmError, SourceLocation
 from ..sandbox.policy import CapabilitySet
 from . import ast
+from .registry import BY_NAME, GLOBALS, NAMESPACES
 
-_NAMESPACES = frozenset(
-    {
-        "sys",
-        "fs",
-        "net",
-        "llm",
-        "jobs",
-        "time",
-        "json",
-        "notify",
-        "store",
-        "env",
-        "browser",
-        "str",
-        "math",
-    }
-)
-_GLOBALS = frozenset(
-    {"or_else", "len", "str", "int", "float", "bool", "min", "max", "abs", "round", "floor", "ceil"}
-)
-_CAPS = {
-    "sys.exec": "exec",
-    "fs.read_text": "fs_read",
-    "fs.exists": "fs_read",
-    "fs.list_dir": "fs_read",
-    "fs.stat": "fs_read",
-    "fs.write_text": "fs_write",
-    "fs.append_text": "fs_write",
-    "fs.mkdir_p": "fs_write",
-    "net.get": "net",
-    "net.post_json": "net",
-    "llm.ask": "llm",
-    "llm.chat": "llm",
-    "llm.models": "llm",
-    "llm.pull": "llm",
-    "env.get": "env_read",
-    "store.get": "store",
-    "store.set": "store",
-    "store.delete": "store",
-}
 _CAP_ERRORS = {
     "fs_read": "CM-E401",
     "fs_write": "CM-E401",
@@ -214,16 +175,23 @@ class Checker:
         func = call.func
         if isinstance(func, ast.Member) and isinstance(func.object, ast.Name):
             full = f"{func.object.name}.{func.name}"
-            if func.object.name not in _NAMESPACES:
+            if func.object.name not in NAMESPACES:
                 raise self._error(func, "CM-E301", f"unknown namespace {func.object.name}")
-            capability = _CAPS.get(full)
-            if capability == "browser" and func.name == "eval_js" and not self.policy.allow_js:
+            spec = BY_NAME.get(full)
+            if spec is None:
+                raise self._error(func, "CM-E301", f"unknown builtin {full}")
+            if not spec.min_args <= len(call.args) or (
+                spec.max_args and len(call.args) > spec.max_args
+            ):
+                raise self._error(func, "CM-E304", f"wrong argument count for {full}")
+            capability = spec.capability
+            if full == "browser.eval_js" and not self.policy.allow_js:
                 raise self._error(func, "CM-E406", "browser eval_js requires allow_js")
-            if capability is not None and not _has_capability(self.policy, capability):
+            if capability and not _has_capability(self.policy, capability):
                 raise self._error(func, _CAP_ERRORS[capability], f"{capability} access denied")
             return
         if isinstance(func, ast.Name):
-            if func.name in _GLOBALS or func.name in _NAMESPACES:
+            if func.name in GLOBALS or func.name in NAMESPACES:
                 return
             task = self.tasks.get(func.name)
             if task is None and func.name not in self.flows:

@@ -12,6 +12,8 @@ from ...errors import CmError
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run the API server with a generated 0600 token."""
+    if not context.config.experiments.api:
+        raise CmError("CM-E702", "api is experimental; set [experiments] api = true")
     if not context.config.api.enabled:
         raise CmError("CM-E702", "api is disabled; set [api] enabled=true")
     host = args.socket or context.config.api.host

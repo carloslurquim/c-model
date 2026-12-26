@@ -8,6 +8,7 @@ from typing import Any
 
 from ..errors import CmError, SourceLocation
 from . import ast, builtins
+from .registry import NAMESPACES
 from .runtime_values import RecordValue, to_json
 
 
@@ -143,9 +144,10 @@ class Interpreter:
         """Execute a block and return its final expression value."""
         result: Any = None
         for statement in statements:
-            self._exec(statement)
             if isinstance(statement, ast.ExprStmt):
                 result = self._eval(statement.value)
+            else:
+                self._exec(statement)
         return result
 
     def _exec(self, statement: ast.Stmt) -> None:
@@ -208,6 +210,8 @@ class Interpreter:
         elif isinstance(statement, ast.Try):
             try:
                 self._exec_block(statement.body)
+            except (_Return, _Break, _Continue):
+                raise
             except Exception as exc:
                 error = exc if isinstance(exc, CmError) else CmError("CM-E504", str(exc))
                 self.scopes.append(
@@ -278,21 +282,10 @@ class Interpreter:
         if isinstance(expression, ast.Call):
             return self._call(expression)
         if isinstance(expression, ast.Member):
-            if isinstance(expression.object, ast.Name) and expression.object.name in {
-                "sys",
-                "fs",
-                "net",
-                "llm",
-                "jobs",
-                "time",
-                "json",
-                "notify",
-                "store",
-                "env",
-                "str",
-                "math",
-                "browser",
-            }:
+            if (
+                isinstance(expression.object, ast.Name)
+                and expression.object.name in NAMESPACES
+            ):
                 raise self._error(expression, "CM-E301", "namespace requires a call")
             value = self._eval(expression.object)
             if isinstance(value, RecordValue):
@@ -343,8 +336,16 @@ class Interpreter:
 
     def _binary(self, expression: ast.Binary) -> Any:
         left = self._eval(expression.left)
-        right = self._eval(expression.right)
         op = expression.op
+        if op == "and":
+            if not self._truth(expression, left):
+                return False
+            return self._truth(expression, self._eval(expression.right))
+        if op == "or":
+            if self._truth(expression, left):
+                return True
+            return self._truth(expression, self._eval(expression.right))
+        right = self._eval(expression.right)
         if op == "+":
             return left + right
         if op == "-":
@@ -373,10 +374,6 @@ class Interpreter:
             return left >= right
         if op == "in":
             return left in right
-        if op == "and":
-            return self._truth(expression, left) and self._truth(expression, right)
-        if op == "or":
-            return self._truth(expression, left) or self._truth(expression, right)
         raise self._error(expression, "CM-E501", f"unknown operator {op}")
 
     def _call(self, expression: ast.Call) -> Any:

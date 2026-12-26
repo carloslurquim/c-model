@@ -27,7 +27,6 @@ commands:
   serve        run the loopback API
   doctor       show environment diagnostics
   bench        measure model latency
-  install      install the bundled cml binary
   config       show or edit configuration
   status       show system metrics
   temp         show CPU temperature

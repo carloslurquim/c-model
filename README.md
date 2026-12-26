@@ -38,8 +38,9 @@ cml                                   # start the TUI in a terminal
 From a release zip:
 
 ```sh
-unzip cml-linux-x86_64-0.1.2.zip
-./cml/cml install
+unzip cml-linux-x86_64-0.1.3.zip
+cd cml
+./cml --version
 ```
 
 From source:
@@ -79,9 +80,8 @@ cml
 
 ## Performance
 
-Measured with `scripts/perf_gate.py` on an idle host. The reference host runs
-Linux 7.2.15+kali-amd64 on 8 cores with 16 GB RAM. Bars compare actual values
-with the 20 percent slack limits.
+Measured on an idle Linux x86_64 host. Bars compare actual values with the
+20 percent slack limits.
 
 ![Startup](docs/perf/charts/startup.svg)
 
@@ -95,10 +95,10 @@ Raw values: `docs/perf/data.json`.
 
 - [CLI reference](docs/cli.md)
 - [Configuration](docs/config.md)
-- [CM language](docs/cm.md)
+- [CM language](docs/language.md)
 - [Security](docs/security.md)
 - [Scheduler](docs/scheduler.md)
-- [API](docs/api.md)
+- [Getting started](docs/getting-started.md)
 - [Development](docs/development.md)
 - [Troubleshooting](docs/troubleshooting.md)
 

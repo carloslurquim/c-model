@@ -7,8 +7,18 @@ The scheduler stores tasks, runs, and events in SQLite with WAL mode.
 `daemon` runs due tasks in the foreground. `service install` installs a user
 unit for the daemon.
 
-Schedules use `every("1m")` or `cron("0 8 * * *")`. The injectable clock in
-`cml.runtime.scheduler.Scheduler` keeps firing tests deterministic. A task
-that overlaps an active run is skipped and recorded in the event log.
+Schedules use `every("1m")` or five-field `cron("0 8 * * *")`. Cron fields
+accept numbers, ranges, lists, steps, and month or weekday names. Invalid
+expressions fail with CM-E201. The injectable clock in
+`cml.runtime.scheduler.Scheduler` keeps firing tests deterministic.
+
+Jitter comes from a hash of the task name and fire time. The same task and
+time always produce the same offset. Cancellation signals the child process
+group with SIGTERM, then SIGKILL after a short wait. A `running` row whose
+worker is gone becomes `interrupted` at the next daemon start.
+
+An active run is claimed in one SQLite transaction. A second claim records a
+skipped run. `jobs.spawn` remains sequential and experimental; set
+`[experiments] jobs = true` before using it.
 
 Retention prunes events older than 30 days and caps each run at 2,000 events.

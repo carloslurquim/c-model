@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import json
-import platform
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,14 +13,6 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import perf_gate  # noqa: E402
-
-
-def total_ram_gb() -> float:
-    """Return installed RAM in decimal gigabytes."""
-    for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
-        if line.startswith("MemTotal:"):
-            return round(int(line.split()[1]) / 1_000_000, 1)
-    return 0.0
 
 
 def metric(name: str, budget: float, actual: float, *, higher_is_better: bool = False) -> dict:
@@ -66,7 +58,7 @@ def bundle_composition() -> dict[str, float]:
 
 def main() -> int:
     """Run the perf probes and write the JSON data file."""
-    load1_before, load5, load15, cores = perf_gate._loadavg()
+    load1_before = perf_gate._loadavg()[0]
     metrics = [
         metric("--version source", 30.0, perf_gate.measure("--version")),
         metric("--help source", 60.0, perf_gate.measure("--help")),
@@ -107,27 +99,18 @@ def main() -> int:
         metric(
             "bundle zip MB",
             20.0,
-            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.1.2.zip"),
+            perf_gate._zip_size_mb(ROOT / "dist" / "cml-linux-x86_64-0.1.3.zip"),
         )
     )
-    load1_after = perf_gate._loadavg()[0]
+    condition = (
+        "idle" if load1_before <= 0.25 * (os.cpu_count() or 1) else "loaded"
+    )
     payload = {
         "timestamp_utc": datetime.now(UTC).isoformat(),
-        "host": {
-            "kernel": platform.release(),
-            "cores": cores,
-            "ram_gb": total_ram_gb(),
-        },
-        "loadavg": {
-            "before": {
-                "load1": round(load1_before, 2),
-                "load5": round(load5, 2),
-                "load15": round(load15, 2),
-            },
-            "after": {"load1": round(load1_after, 2)},
-        },
-        "idle_threshold_load1": round(0.5 * cores, 2),
-        "idle": load1_before <= 0.5 * cores,
+        "reference-host": "linux-x86_64",
+        "condition": condition,
+        "generated_by": "scripts/measure.py",
+        "schema_version": 1,
         "slack": perf_gate.SLACK,
         "gates": metrics,
         "bundle_composition_mb": bundle_composition(),

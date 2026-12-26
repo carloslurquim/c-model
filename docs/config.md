@@ -54,8 +54,15 @@ port = 8787
 agent_loop = false
 python_plugins = false
 remote_tools = false
+browser = false
+jobs = false
+api = false
 ```
 
 Environment variables use the `CML_` prefix and uppercase section keys, such
 as `CML_OLLAMA_HOST` and `CML_CORE_TIMEOUT_S`. Invalid keys and values are
 reported as `CM-E0xx` errors with a suggestion when a close key exists.
+
+Strict sandbox mode uses one precedence order: `run --strict-sandbox`, then
+`CML_SANDBOX_STRICT`, then `[sandbox] strict`, then `false`. The `browser`,
+`jobs`, and `api` experiment flags are off by default.

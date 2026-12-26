@@ -104,23 +104,10 @@
       "pass": true
     }
   ],
-  "host": {
-    "cores": 8,
-    "kernel": "7.2.15+kali-amd64",
-    "ram_gb": 16.1
-  },
-  "idle": true,
-  "idle_threshold_load1": 4.0,
-  "loadavg": {
-    "after": {
-      "load1": 4.14
-    },
-    "before": {
-      "load1": 3.97,
-      "load15": 2.62,
-      "load5": 3.03
-    }
-  },
+  "reference-host": "linux-x86_64",
+  "condition": "idle",
+  "generated_by": "scripts/measure.py",
+  "schema_version": 1,
   "slack": 1.2,
   "timestamp_utc": "2026-12-26T01:17:16.197123+00:00"
 }

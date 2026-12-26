@@ -2,6 +2,20 @@
 
 C-Model checks capabilities statically and again at runtime. Scripts run in
 spawned children with a minimal environment, rlimits, and audit records.
+`PR_SET_NO_NEW_PRIVS` is set before Landlock or seccomp. Failure is fatal with
+CM-E704.
+
+Sandbox strictness uses one order: CLI flag, environment, TOML, then default.
+Interpreter capability denials always fail with CM-E401 through CM-E406 and
+are never reported as sandbox errors.
+
+Network redirects are rechecked against the allowlist before each new
+connection. A redirect from an allowed host to a denied host fails with
+CM-E402.
+
+Scheduled tasks store a SHA-256 hash at registration. Each run verifies the
+file again and fails with CM-E705 when it changed. Run claims use one SQLite
+transaction, so two schedulers cannot both execute the same task.
 
 | State | Recorded value | Behavior |
 | --- | --- | --- |
@@ -11,6 +25,10 @@ spawned children with a minimal environment, rlimits, and audit records.
 | Rules accepted | `landlock: active abi N` | Kernel FS/TCP rules active |
 | Strict mode with degradation | CM-E702 | Fail closed before script work |
 | Strict mode with disabled config | CM-E701 | Fail closed before script work |
+
+Seccomp is optional. When libseccomp is missing, the audit event records
+`seccomp: unavailable` and does not claim enforcement. When active, the filter
+is installed before the script runs.
 
 Capability denial is always `CM-E401` through `CM-E406`. It is never masked by
 a sandbox status. Audit events record script hash, capability decisions,

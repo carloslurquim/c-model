@@ -6,7 +6,7 @@ import ctypes
 import os
 import sys
 import sysconfig
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from ctypes import c_int, c_long, c_size_t, c_uint16, c_uint64, c_void_p
 from pathlib import Path
 from typing import Any
@@ -186,7 +186,7 @@ def probe_rules() -> dict[str, Any]:
     attr: Any = _RulesetAttr(handled, 0) if abi >= 4 else _RulesetAttrFs(handled)
     ruleset_fd = _syscall(_CREATE, ctypes.byref(attr), _ruleset_attr_size(abi), 0)
     if ruleset_fd < 0:
-        result["reason"] = f"create errno {-ruleset_fd}"
+        result.update(status="degraded", reason=f"create errno {-ruleset_fd}")
         return result
     try:
         if _add_path(ruleset_fd, Path.cwd(), _TRAVERSE_ACCESS, handled):
@@ -216,26 +216,46 @@ def apply(
     strict: bool = False,
     mode: str = "auto",
     extra_exec: Sequence[Path] = (),
+    probe: Callable[[], dict[str, Any]] = probe_rules,
 ) -> dict[str, Any]:
     """Restrict the current process and return the enforcement status."""
-    abi = landlock_abi()
-    status: dict[str, Any] = {"landlock_abi": abi, "mode": mode, "degraded": False}
     if mode == "off":
-        status["landlock"] = "disabled"
-        status["reason"] = "landlock disabled by configuration"
+        status: dict[str, Any] = {
+            "landlock": "disabled",
+            "reason": "landlock disabled by configuration",
+            "mode": mode,
+            "degraded": False,
+            "seccomp": apply_seccomp(),
+        }
         if strict:
             raise CmError("CM-E701", status["reason"])
         return status
+    probed = probe()
+    abi = probed.get("abi")
+    reason = str(probed.get("reason", ""))
+    status = {
+        "landlock_abi": abi,
+        "mode": mode,
+        "degraded": probed.get("status") != "active",
+        "landlock": str(probed.get("status", "unavailable")),
+        "reason": reason,
+        "seccomp": apply_seccomp(),
+    }
+    if probed.get("status") == "degraded":
+        return _fail(
+            status,
+            f"landlock ruleset rejected: {reason}",
+            strict=strict,
+            code="CM-E702",
+        )
     if abi is None or abi < 1:
         status["landlock"] = "unavailable"
         if not policy.net and policy.exec:
             raise CmError("CM-E701", "cannot guarantee no-network with exec")
-        if apply_seccomp() == "active":
-            status["seccomp"] = "active"
         return _fail(status, "landlock unavailable", strict=strict, code="CM-E702")
     if mode == "required" and abi < 4 and not policy.net:
         status["landlock"] = f"abi {abi}"
-        if apply_seccomp() != "active":
+        if status["seccomp"] != "active":
             if policy.exec:
                 raise CmError("CM-E701", "cannot guarantee no-network with exec")
             return _fail(status, "network rules require Landlock ABI 4", strict=strict)
@@ -252,8 +272,6 @@ def apply(
     if ruleset_fd < 0:
         status["landlock"] = "degraded"
         status["reason"] = f"create errno {-ruleset_fd}"
-        if apply_seccomp() == "active":
-            status["seccomp"] = "active"
         return _fail(
             status,
             f"landlock ruleset rejected: errno {-ruleset_fd}",
@@ -291,8 +309,6 @@ def apply(
         if added == 0:
             status["landlock"] = "degraded"
             status["reason"] = "rules rejected by kernel"
-            if apply_seccomp() == "active":
-                status["seccomp"] = "active"
             return _fail(
                 status,
                 "landlock rules rejected by kernel",
@@ -302,12 +318,8 @@ def apply(
         if _syscall(_RESTRICT, ruleset_fd, 0) < 0:
             status["landlock"] = "degraded"
             status["reason"] = "restrict failed"
-            if apply_seccomp() == "active":
-                status["seccomp"] = "active"
             return _fail(status, "landlock restrict failed", strict=strict, code="CM-E702")
     finally:
         os.close(ruleset_fd)
-    seccomp_status = apply_seccomp()
-    status["seccomp"] = seccomp_status
     status["landlock"] = f"active abi {abi}"
     return status

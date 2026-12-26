@@ -6,14 +6,16 @@ import argparse
 import hashlib
 import json
 import logging
+import os
 import sys
 from pathlib import Path
 from typing import Any
 
 from ...app import RuntimeContext
+from ...config import strict_sandbox
 from ...dsl.parser import parse
 from ...dsl.typesys import check
-from ...errors import EXIT_PERMISSION, CmError
+from ...errors import CM_EXIT_CODES, CmError
 from ...logging import log_event
 from ...runtime.protocol import ScriptRequest
 from ...runtime.supervisor import Supervisor
@@ -79,9 +81,14 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         script_dir=str(script_dir),
         cwd=str(cwd),
         timeout_s=args.timeout or context.config.limits.max_wall_ms / 1000,
-        strict_sandbox=bool(getattr(args, "strict_sandbox", False)),
+        strict_sandbox=strict_sandbox(args, context.config, os.environ),
         landlock_mode=context.config.sandbox.landlock,
-        config=config,
+        config={
+            **config,
+            "experiment_browser": context.config.experiments.browser,
+            "experiment_jobs": context.config.experiments.jobs,
+            "experiment_api": context.config.experiments.api,
+        },
         state_db=str(context.paths.state_db),
         script_hash=script_hash,
     )
@@ -109,11 +116,11 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
                     }
                 )
             )
-            return EXIT_PERMISSION if error["code"].startswith("CM-E4") else 4
+            return CM_EXIT_CODES.get(error["code"], 4)
         sys.stderr.write(stderr)
         if declared:
             sys.stderr.write(f"note: declared capabilities: {json.dumps(declared)}\n")
-        return EXIT_PERMISSION if error["code"].startswith("CM-E4") else 4
+        return CM_EXIT_CODES.get(error["code"], 4)
     if getattr(args, "json", False):
         print(
             json.dumps(

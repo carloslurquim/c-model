@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import threading
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
 
 from cml.config import (
     ApiConfig,
@@ -16,7 +22,8 @@ from cml.config import (
     PathConfig,
     SandboxConfig,
 )
-from cml.runtime.scheduler import Schedule, Scheduler
+from cml.errors import CmError
+from cml.runtime.scheduler import Schedule, Scheduler, jitter_for
 from cml.runtime.store import Store
 from cml.runtime.tasks import TaskService
 from cml.sandbox.policy import CapabilitySet
@@ -24,6 +31,14 @@ from cml.sandbox.policy import CapabilitySet
 from .conftest import run_cml
 
 SCRIPT = '@cap(store=true)\nflow main {\n  store.set("last", "1")\n}\n'
+
+
+def _claim_once(path: Path, run_id: str, start: Any, results: Any) -> None:
+    """Claim one run from an independent child process."""
+    store = Store(path)
+    start.wait()
+    results.put(store.claim_run(run_id, "backup", "hash", 1000, worker_pid=os.getpid()))
+    store.close()
 
 
 def config() -> Config:
@@ -55,7 +70,29 @@ def test_schedules_compute_next_fire_time() -> None:
     assert schedule.kind == "every"
     assert schedule.next_after(1000, jitter_s=0) == 1060
     cron = Schedule.parse('cron("0 8 * * *")')
-    assert cron.next_after(1000, jitter_s=0) == 1060
+    assert cron.next_after(1000, jitter_s=0) == 28800
+
+
+def test_cron_accepts_fields_and_rejects_invalid_expressions() -> None:
+    assert Schedule.parse('cron("*/15 9-17 1,15 jan mon-fri")').next_after(
+        1000, jitter_s=0
+    ) > 1000
+    with pytest.raises(CmError) as raised:
+        Schedule.parse('cron("0 8 * *")').next_after(1000)
+    assert raised.value.code == "CM-E201"
+    with pytest.raises(CmError) as raised:
+        Schedule.parse('cron("60 8 * * *")').next_after(1000)
+    assert raised.value.code == "CM-E201"
+
+
+def test_jitter_is_deterministic_per_task_and_timestamp() -> None:
+    base = 1_700_000_000.0
+    assert jitter_for("backup", base, 30) == jitter_for("backup", base, 30)
+    assert -30 <= jitter_for("backup", base, 30) <= 30
+    assert jitter_for("alpha", base, 30) != jitter_for("beta", base, 30)
+    first = Schedule.parse('every("1m")').next_after(base, jitter_s=30, name="backup")
+    second = Schedule.parse('every("1m")').next_after(base, jitter_s=30, name="backup")
+    assert first == second
 
 
 def test_scheduler_fires_and_persists_runs(tmp_path: Path) -> None:
@@ -82,12 +119,89 @@ def test_overlapping_run_is_skipped_and_recorded(tmp_path: Path) -> None:
     store = Store(tmp_path / "state.db")
     service = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
     service.register("overlap", script, 'every("1m")', CapabilitySet.from_mapping({"store": True}))
-    store.start_run("active", "overlap", "hash", 1000)
+    store.start_run("active", "overlap", "hash", 1000, worker_pid=os.getpid())
     run_id = service.run("overlap")
     run = store.query("SELECT * FROM runs WHERE id = ?", (run_id,))[0]
     assert run["state"] == "skipped"
     events = store.query("SELECT * FROM events WHERE run_id = ?", (run_id,))
     assert any(row["kind"] == "skip" and "overlap" in row["payload_json"] for row in events)
+
+
+def test_two_processes_claim_one_run(tmp_path: Path) -> None:
+    from multiprocessing import get_context
+
+    store_path = tmp_path / "state.db"
+    Store(store_path).close()
+    context = get_context("spawn")
+    start = context.Event()
+    results = context.Queue()
+    processes = [
+        context.Process(
+            target=_claim_once,
+            args=(store_path, f"claim-{index}", start, results),
+        )
+        for index in range(2)
+    ]
+    for process in processes:
+        process.start()
+    start.set()
+    claims = sorted(results.get(timeout=5) for _ in processes)
+    for process in processes:
+        process.join(timeout=5)
+    assert claims == [False, True]
+
+
+def test_changed_script_is_refused_before_execution(tmp_path: Path) -> None:
+    script = tmp_path / "integrity.cm"
+    script.write_text(SCRIPT, encoding="utf-8")
+    store = Store(tmp_path / "state.db")
+    service = TaskService(store, config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
+    service.clock = lambda: 1000.0
+    service.register(
+        "integrity", script, 'every("1m")', CapabilitySet.from_mapping({"store": True})
+    )
+    script.write_text(SCRIPT + "\n// changed\n", encoding="utf-8")
+    run_id = service.run("integrity")
+    run = store.query("SELECT * FROM runs WHERE id = ?", (run_id,))[0]
+    assert run["state"] == "error"
+    assert run["error_code"] == "CM-E705"
+
+
+def test_stale_running_rows_are_recovered(tmp_path: Path) -> None:
+    store = Store(tmp_path / "state.db")
+    store.start_run("stale", "backup", "hash", 1000, worker_pid=999999)
+    assert store.recover_stale_runs(1001) == 1
+    run = store.query("SELECT * FROM runs WHERE id = 'stale'")[0]
+    assert run["state"] == "interrupted"
+
+
+def test_scheduler_does_not_block_unrelated_coroutines(tmp_path: Path) -> None:
+    blocked = threading.Event()
+
+    class BlockingService:
+        def list_tasks(self) -> list[Any]:
+            return [SimpleNamespace(name="slow", enabled=True, schedule='every("1m")')]
+
+        def run(self, name: str) -> str:
+            blocked.wait(0.05)
+            return "run"
+
+    scheduler = Scheduler(Store(tmp_path / "state.db"), BlockingService(), jitter_s=0)
+    ticks: list[int] = []
+
+    async def unrelated() -> None:
+        for _ in range(3):
+            await asyncio.sleep(0.01)
+            ticks.append(len(ticks))
+
+    async def scenario() -> None:
+        await asyncio.gather(
+            asyncio.to_thread(scheduler.tick),
+            unrelated(),
+        )
+
+    asyncio.run(scenario())
+    assert len(ticks) == 3
 
 
 def test_daemon_loop_runs_until_stop(tmp_path: Path) -> None:

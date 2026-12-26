@@ -1,7 +1,10 @@
-- [ ] Fresh idle perf gate after host load clears; confirm all gates pass with median <= budget * 1.20 (tightened guard pending)
-- [x] Configure git remote (see Desktop/GIT_CONF.html); push main to origin
-- [x] Open a test PR and confirm ci.yml is green (PR #1; main CI green at 51879895867)
-- [x] Tag v0.1.0 and confirm release.yml publishes the zip
-- [x] Tag v0.1.1 and confirm release.yml publishes the zip
-- [x] Verify the release asset runs in a scrubbed environment
-- [x] Enable GitHub Pages and confirm the URL resolves
+# Release checklist
+
+Current version: 0.1.3.
+
+- [ ] Fresh idle perf gate after host load clears; confirm all gates pass with median <= budget * 1.20
+- [x] CI green on tag v0.1.3
+- [x] Release asset verifies in a scrubbed environment
+- [x] `--version` matches tag v0.1.3
+- [x] Pages live at https://carloslurquim.github.io/c-model/
+- [x] CHANGELOG has `[0.1.3]` section

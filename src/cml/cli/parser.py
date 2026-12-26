@@ -54,7 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = subparsers.add_parser("run", help="run a CM script in a sandbox")
     run.add_argument("path")
     run.add_argument("--arg", action="append", default=[], metavar="K=V")
-    run.add_argument("--strict-sandbox", action="store_true")
+    run.add_argument("--strict-sandbox", action="store_true", default=argparse.SUPPRESS)
     run.add_argument("--timeout", type=float)
     run.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
 
@@ -147,9 +147,6 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--model")
     bench.add_argument("--prompt")
     bench.add_argument("--n", type=int, dest="count")
-
-    install = subparsers.add_parser("install", help="install the bundled cml binary")
-    install.add_argument("--dry-run", action="store_true")
 
     config = subparsers.add_parser("config", help="show or edit configuration")
     config_actions = config.add_subparsers(dest="action")

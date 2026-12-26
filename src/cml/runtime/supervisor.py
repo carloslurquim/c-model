@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import multiprocessing
+import os
 import select
+import signal
 import subprocess
 import sys
 import time
@@ -16,6 +19,25 @@ if TYPE_CHECKING:
 
 _CONTEXT = multiprocessing.get_context("spawn")
 _POLL_INTERVAL = 0.005
+
+
+def _terminate(process: Any, signum: int) -> None:
+    """Signal the child process group when the child owns one."""
+    try:
+        if os.getpgid(process.pid) == process.pid:
+            os.killpg(process.pid, signum)
+            return
+    except ProcessLookupError:
+        return
+    except PermissionError:
+        pass
+    try:
+        if signum == signal.SIGKILL:
+            process.kill()
+        else:
+            process.terminate()
+    except ProcessLookupError:
+        pass
 
 
 class _LineConnection:
@@ -97,6 +119,8 @@ def _send(connection: Any, kind: str, **payload: Any) -> None:
 def _worker_main(connection: Any) -> None:
     """Set up the sandbox, execute a request, and stream IPC messages."""
     try:
+        with contextlib.suppress(OSError):
+            os.setsid()
         raw = connection.recv()
         if isinstance(raw, bytes):
             raw = raw.decode("utf-8")
@@ -107,10 +131,12 @@ def _worker_main(connection: Any) -> None:
         _send(connection, "Hello", operation=incoming.get("operation"))
         from pathlib import Path
 
+        from ..sandbox import linux as sandbox_linux
         from ..sandbox.landlock import apply as apply_landlock
         from ..sandbox.rlimits import apply as apply_rlimits
         from .protocol import ScriptRequest
 
+        sandbox_linux.set_no_new_privs()
         try:
             request = ScriptRequest.from_object(incoming.get("request"))
         except KeyError, TypeError, ValueError:
@@ -224,14 +250,16 @@ class Supervisor:
             if result is None and error is None and time.monotonic() >= deadline:
                 timed_out = True
                 parent.send(message("Cancel", reason="deadline").to_json())
+                _terminate(process, signal.SIGTERM)
                 process.join(0.5)
                 if process.is_alive():
-                    process.kill()
+                    _terminate(process, signal.SIGKILL)
                 error = {"code": "CM-E602", "message": "child deadline exceeded"}
             else:
+                _terminate(process, signal.SIGTERM)
                 process.join(0.5)
                 if process.is_alive():
-                    process.kill()
+                    _terminate(process, signal.SIGKILL)
                 if result is None and error is None:
                     error = {
                         "code": "CM-E703",

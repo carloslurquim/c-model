@@ -85,6 +85,9 @@ class ExperimentsConfig:
     agent_loop: bool = False
     python_plugins: bool = False
     remote_tools: bool = False
+    browser: bool = False
+    jobs: bool = False
+    api: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -307,3 +310,17 @@ def load_config(
 def resolve_config_paths(config: Config, env: Mapping[str, str]) -> Paths:
     """Resolve configured paths against the supplied environment."""
     return resolve_paths(env, asdict(config.paths))
+
+
+def strict_sandbox(
+    args: object, config: Config, env: Mapping[str, str] | None = None
+) -> bool:
+    """Resolve strict sandbox mode with CLI, environment, TOML, default precedence."""
+    environment = os.environ if env is None else env
+    flag = getattr(args, "strict_sandbox", None)
+    if flag is not None:
+        return bool(flag)
+    key = "CML_SANDBOX_STRICT"
+    if key in environment:
+        return bool(_coerce_env(environment[key], bool, "sandbox.strict"))
+    return config.sandbox.strict

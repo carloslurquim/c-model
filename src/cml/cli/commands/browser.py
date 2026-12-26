@@ -13,6 +13,8 @@ from ...errors import CmError
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run one browser command."""
+    if not context.config.experiments.browser:
+        raise CmError("CM-E702", "browser tools are experimental; set [experiments] browser = true")
     action = getattr(args, "action", None) or "status"
     status = detect_browser()
     data: dict[str, object] = {"executable": status.executable, "available": status.available}

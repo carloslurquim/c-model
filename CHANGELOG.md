@@ -6,6 +6,37 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-26
+
+### Security
+
+- Set `PR_SET_NO_NEW_PRIVS` before Landlock or seccomp and fail closed with CM-E704 when it cannot be set.
+- Distinguish disabled, unavailable, degraded, and strict Landlock states; interpreter capability denials remain authoritative.
+- Record seccomp as unavailable when libseccomp is absent; install the filter before script execution when active.
+- Recheck the network allowlist on every redirect and require `allow_js` for `browser.eval_js`.
+- Resolve sandbox strictness with one CLI > environment > TOML > default order.
+- Verify scheduled script hashes before each run and claim runs in one SQLite transaction.
+
+### Fixed
+
+- Evaluate conditions once and skip untaken `and`, `or`, and conditional branches.
+- Propagate `return`, `break`, and `continue` through `try` blocks.
+- Use one builtin registry across parser, typechecker, and interpreter.
+- Parse five-field cron expressions and apply deterministic per-task jitter.
+- Kill child process groups with SIGTERM then SIGKILL; recover stale runs at daemon start.
+- Keep the asyncio scheduler loop responsive with a worker thread.
+
+### Changed
+
+- Gate browser, jobs, and API integrations behind experiment flags that are off by default; jobs remain sequential and experimental.
+- Describe gated integrations, scheduler behavior, and security enforcement in the public docs.
+- Remove host load averages, core counts, kernel strings, and distribution names from public performance artifacts.
+- Scope reduced: browser CDP and the loopback API are experimental opt-ins in 0.1.3.
+
+### Removed
+
+- Remove the unimplemented `install` command and the dead Playwright backend.
+
 - Plan an agent loop behind the agent_loop experiment flag.
 - Plan a Python plugin runtime behind the python_plugins experiment flag.
 - Plan remote tools behind the remote_tools experiment flag.

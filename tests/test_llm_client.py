@@ -9,7 +9,7 @@ import re
 import signal
 import subprocess
 import sys
-import time
+import threading
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
@@ -30,9 +30,11 @@ METRIC_RE = re.compile(
 
 def wait_for_path(server: StubOllamaServer, path: str, timeout: float = 5) -> None:
     """Wait until the stub observes a request path."""
-    deadline = time.time() + timeout
-    while path not in server.request_paths and time.time() < deadline:
-        time.sleep(0.005)
+    paused = threading.Event()
+    for _ in range(int(timeout / 0.005)):
+        if path in server.request_paths:
+            break
+        paused.wait(0.005)
     assert path in server.request_paths
 
 
@@ -148,7 +150,6 @@ def test_sigint_cancels_stream(
     )
     wait_for_path(server, "/api/chat")
     process.send_signal(signal.SIGINT)
-    time.sleep(0.8)
     stdout, stderr = process.communicate(timeout=10)
     assert process.returncode == 130
     assert "Traceback" not in stdout + stderr
@@ -192,7 +193,6 @@ def test_sigint_cancels_pull(
         text=True,
     )
     wait_for_path(server, "/api/pull")
-    time.sleep(0.1)
     process.send_signal(signal.SIGINT)
     stdout, stderr = process.communicate(timeout=10)
     assert process.returncode == 130
@@ -235,7 +235,6 @@ def test_chat_commands_and_interrupts(
     process.stdin.flush()
     wait_for_path(server, "/api/chat")
     process.send_signal(signal.SIGINT)
-    time.sleep(0.05)
     process.stdin.write("/exit\n")
     process.stdin.flush()
     stdout, stderr = process.communicate(timeout=10)

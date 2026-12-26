@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
 
 import pytest
 
 from cml.config import LimitsConfig
 from cml.dsl import builtins
+from cml.dsl.builtins import text_mod
 from cml.dsl.interpreter import run_program
 from cml.dsl.parser import parse
 from cml.dsl.typesys import check
@@ -40,7 +40,7 @@ def context(
         script_hash="test",
         config={},
         env={},
-        clock=time.monotonic,
+        clock=lambda: 1_000.0,
     )
 
 
@@ -48,6 +48,66 @@ def policy_for(source: str) -> CapabilitySet:
     """Extract the capability policy from a source file."""
     program = parse(source)
     return CapabilitySet.from_mapping(program.pragmas[0].args if program.pragmas else {})
+
+
+def test_conditions_evaluate_side_effects_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+
+    def flag(name: str, args: list[object]) -> bool:
+        calls.append(name)
+        return True
+
+    monkeypatch.setattr(text_mod, "call_global", flag)
+    source = 'flow main {\n  if flag() {\n    let x: int = 1\n  }\n}\n'
+    run_program(parse(source), context(CapabilitySet(), Path.cwd()))
+    assert calls == ["flag"]
+
+
+def test_and_or_and_if_expr_skip_untaken_branches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[str] = []
+
+    def flag(name: str, args: list[object]) -> bool:
+        calls.append(name)
+        return True
+
+    monkeypatch.setattr(text_mod, "call_global", flag)
+    source = (
+        "flow main {\n"
+        "  let a: bool = false and flag()\n"
+        "  let b: bool = true or flag()\n"
+        "}\n"
+    )
+    run_program(parse(source), context(CapabilitySet(), Path.cwd()))
+    assert calls == []
+
+
+def test_break_and_return_propagate_through_try() -> None:
+    source = """flow main {
+  try {
+    while true {
+      break
+    }
+  } catch e {
+    let bad: int = 1 / 0
+  }
+}
+"""
+    assert run_program(parse(source), context(CapabilitySet(), Path.cwd())) == {"main": True}
+
+    source = """task value() -> int {
+  try {
+    return 7
+  } catch e {
+    return 8
+  }
+}
+flow main {
+  let result: int = value()
+}
+"""
+    assert run_program(parse(source), context(CapabilitySet(), Path.cwd())) == {"main": True}
 
 
 def test_interpreter_runs_expressions_records_and_recovery(tmp_path: Path) -> None:

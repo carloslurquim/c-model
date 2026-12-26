@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from ...app import RuntimeContext
+from ...config import strict_sandbox
+from ...sandbox import linux as sandbox_linux
 from ...sandbox.landlock import apply as apply_landlock
 from ...sandbox.policy import CapabilitySet
 from ...sandbox.rlimits import apply as apply_rlimits
@@ -27,15 +29,17 @@ def _external_child(
     limits: dict[str, Any],
     cwd: str,
     extra_exec: tuple[str, ...],
+    strict: bool,
 ) -> None:
     """Apply restrictions and replace this process with the target command."""
     try:
+        sandbox_linux.set_no_new_privs()
         os.chdir(cwd)
         status = apply_landlock(
             policy,
             script_dir=Path(cwd),
             cwd=Path(cwd),
-            strict=False,
+            strict=strict,
             extra_exec=tuple(Path(item) for item in extra_exec),
         )
         status.update(apply_rlimits(limits))
@@ -96,6 +100,7 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
             },
             str(cwd),
             (executable,),
+            strict_sandbox(args, context.config),
         ),
     )
     process.start()

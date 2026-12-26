@@ -9,6 +9,7 @@ import pytest
 
 from cml.dsl.diagnostics import format_diagnostic
 from cml.dsl.parser import parse
+from cml.dsl.registry import REGISTRY
 from cml.dsl.typesys import check
 from cml.errors import CmError
 from cml.sandbox.policy import CapabilitySet
@@ -34,6 +35,34 @@ def test_reference_examples_parse_and_typecheck() -> None:
         program = parse(source, str(path))
         check(program, policy_for(source))
         assert program.items
+
+
+def test_registry_drives_every_stage() -> None:
+    policy = CapabilitySet.from_mapping(
+        {
+            "fs_read": ["."],
+            "fs_write": ["."],
+            "net": True,
+            "exec": True,
+            "llm": True,
+            "store": True,
+            "env_read": ["HOME"],
+            "browser": True,
+            "allow_js": True,
+        }
+    )
+    for spec in REGISTRY:
+        arguments = ", ".join(["1"] * spec.min_args)
+        call = (
+            spec.full_name
+            if spec.namespace == "global"
+            else f"{spec.full_name}({arguments})"
+        )
+        if spec.namespace == "global":
+            call = f"{spec.name}({arguments})"
+        program = parse(f'flow main {{\n  let value: any = {call}\n}}\n', "<test>")
+        check(program, policy)
+        assert any(name in str(program.items) for name in (spec.namespace, spec.name))
 
 
 def test_lexer_errors_report_location() -> None:

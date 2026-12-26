@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,7 +17,9 @@ from .protocol import ScriptRequest
 from .store import Store
 from .supervisor import Supervisor
 
-VALID_STATES = frozenset({"queued", "running", "ok", "error", "canceled", "skipped"})
+VALID_STATES = frozenset(
+    {"queued", "running", "ok", "error", "canceled", "skipped", "interrupted"}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +46,7 @@ class TaskService:
         self.policies: dict[str, dict[str, Any]] = {}
         self.supervisor = Supervisor()
         self.clock = __import__("time").time
+        store.recover_stale_runs(int(self.clock()))
         for row in store.query("SELECT hash, path FROM scripts"):
             self.scripts[str(row["hash"])] = Path(str(row["path"]))
 
@@ -79,18 +83,16 @@ class TaskService:
         row = rows[0]
         if not row["enabled"]:
             raise CmError("CM-E501", f"task disabled: {name}")
-        active = self.store.query(
-            "SELECT COUNT(*) AS count FROM runs WHERE task_name = ? AND state = 'running'", (name,)
-        )[0]["count"]
         run_id = uuid.uuid4().hex
         now = int(self.clock())
-        if active:
+        if not self.store.claim_run(
+            run_id, name, str(row["script_hash"]), now, worker_pid=os.getpid()
+        ):
             self.store.start_run(run_id, name, str(row["script_hash"]), now)
             self.store.finish_run(run_id, "skipped", now, error_code="overlap")
             self.store.add_event(run_id, "skip", {"reason": "overlap"})
             self.store.execute("UPDATE tasks SET last_run_at = ? WHERE name = ?", (now, name))
             return run_id
-        self.store.start_run(run_id, name, str(row["script_hash"]), now)
         self.store.add_event(run_id, "start", {"task": name})
         script_hash = str(row["script_hash"])
         path = self.scripts.get(script_hash)
@@ -98,7 +100,12 @@ class TaskService:
             self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E501")
             self.store.add_event(run_id, "error", {"code": "CM-E501"})
             return run_id
-        source = path.read_text(encoding="utf-8")
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != script_hash:
+            self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E705")
+            self.store.add_event(run_id, "error", {"code": "CM-E705"})
+            return run_id
+        source = data.decode("utf-8")
         from ..dsl.parser import parse
         from ..dsl.typesys import check
 
@@ -116,6 +123,7 @@ class TaskService:
             timeout_s=self.config.limits.max_wall_ms / 1000,
             landlock_mode=self.config.sandbox.landlock,
             config={"max_llm_calls": self.config.limits.max_llm_calls},
+            strict_sandbox=self.config.sandbox.strict,
             state_db=str(self.state_db),
             script_hash=script_hash,
         )

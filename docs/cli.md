@@ -32,7 +32,9 @@ and the user service unit.
 ## System commands
 
 `status` prints CPU, RAM, and disk percentages. `doctor` prints host and
-model diagnostics. `temp` prints CPU temperature. `install` copies the bundle
-to user paths.
+model diagnostics. `temp` prints CPU temperature.
+
+`browser` and `serve` are experimental and off by default. Each exits with
+code 3 and prints the flag to set when invoked without the flag.
 
 Run `cml COMMAND --help` for exact arguments.

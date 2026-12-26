@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import time
 from pathlib import Path
 from typing import Any
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS schema_version (version INTEGER PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS kv (
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_run_id ON events(run_id);
 CREATE INDEX IF NOT EXISTS runs_task_name ON runs(task_name);
 """
+_RECOVERY_STATES = ("ok", "error", "canceled", "skipped", "interrupted")
 
 
 class Store:
@@ -40,13 +42,17 @@ class Store:
     def __init__(self, path: Path) -> None:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.connection = sqlite3.connect(path, timeout=3.0)
+        self.connection = sqlite3.connect(path, timeout=3.0, check_same_thread=False)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA journal_mode=WAL")
         self.connection.execute("PRAGMA busy_timeout=3000")
         self.connection.executescript(_SCHEMA)
+        if "worker_pid" not in {
+            str(row[1]) for row in self.connection.execute("PRAGMA table_info(runs)")
+        }:
+            self.connection.execute("ALTER TABLE runs ADD COLUMN worker_pid INTEGER")
         self.connection.execute(
-            "INSERT OR IGNORE INTO schema_version(version) VALUES (?)", (_SCHEMA_VERSION,)
+            "INSERT OR REPLACE INTO schema_version(version) VALUES (?)", (_SCHEMA_VERSION,)
         )
         self.connection.commit()
 
@@ -90,14 +96,75 @@ class Store:
         cursor = self.execute("DELETE FROM tasks WHERE name = ?", (name,))
         return cursor.rowcount > 0
 
-    def start_run(self, run_id: str, task_name: str, script_hash: str, now: int) -> None:
+    def start_run(
+        self,
+        run_id: str,
+        task_name: str,
+        script_hash: str,
+        now: int,
+        *,
+        worker_pid: int | None = None,
+    ) -> None:
         """Insert a new run in the running state."""
         self.execute(
             "INSERT INTO runs(id, task_name, script_hash, state, started_at, ended_at, "
-            "exit_code, error_code, metrics_json) "
-            "VALUES (?, ?, ?, 'running', ?, NULL, NULL, NULL, NULL)",
-            (run_id, task_name, script_hash, now),
+            "exit_code, error_code, metrics_json, worker_pid) "
+            "VALUES (?, ?, ?, 'running', ?, NULL, NULL, NULL, NULL, ?)",
+            (run_id, task_name, script_hash, now, worker_pid),
         )
+
+    def claim_run(
+        self,
+        run_id: str,
+        task_name: str,
+        script_hash: str,
+        now: int,
+        *,
+        worker_pid: int | None = None,
+    ) -> bool:
+        """Atomically claim one run when no other run is active."""
+        self.connection.execute("BEGIN IMMEDIATE")
+        try:
+            active = self.connection.execute(
+                "SELECT COUNT(*) FROM runs WHERE task_name = ? AND state = 'running'",
+                (task_name,),
+            ).fetchone()[0]
+            if active:
+                self.connection.rollback()
+                return False
+            self.connection.execute(
+                "INSERT INTO runs(id, task_name, script_hash, state, started_at, ended_at, "
+                "exit_code, error_code, metrics_json, worker_pid) "
+                "VALUES (?, ?, ?, 'running', ?, NULL, NULL, NULL, NULL, ?)",
+                (run_id, task_name, script_hash, now, worker_pid),
+            )
+            self.connection.commit()
+            return True
+        except Exception:
+            self.connection.rollback()
+            raise
+
+    def recover_stale_runs(self, now: int) -> int:
+        """Mark runs whose worker process is gone as interrupted."""
+        rows = self.connection.execute(
+            "SELECT id, worker_pid FROM runs WHERE state = 'running'"
+        ).fetchall()
+        recovered = 0
+        for row in rows:
+            pid = row["worker_pid"]
+            alive = False
+            if pid is not None:
+                try:
+                    os.kill(int(pid), 0)
+                    alive = True
+                except ProcessLookupError:
+                    pass
+                except PermissionError:
+                    alive = True
+            if not alive:
+                self.finish_run(str(row["id"]), "interrupted", now)
+                recovered += 1
+        return recovered
 
     def finish_run(
         self,
