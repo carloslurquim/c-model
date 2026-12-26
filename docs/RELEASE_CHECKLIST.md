@@ -1,4 +1,4 @@
-- [ ] Fresh idle perf gate after host load clears; confirm all gates pass with median <= budget * 1.20
+- [ ] Fresh idle perf gate after host load clears; confirm all gates pass with median <= budget * 1.20 (tightened guard pending)
 - [x] Configure git remote (see Desktop/GIT_CONF.html); push main to origin
-- [ ] Open a test PR and confirm ci.yml is green (CI failed on main push; no test PR opened)
+- [x] Open a test PR and confirm ci.yml is green (PR #1; main CI green at 51879895867)
 - [x] Tag v0.1.0 and confirm release.yml publishes the zip
