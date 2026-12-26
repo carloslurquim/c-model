@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from cml.cli.commands.ask import _collect
 from cml.llm.client import ensure_no_proxy
 from cml.llm.streaming import StreamChunk, StreamMetrics, coalesce
 from cml.llm.stub.server import StubConfig, StubOllamaServer
@@ -60,6 +61,20 @@ def test_ask_streams_chunks(
     assert quiet.returncode == 0
     assert "Hello" in quiet.stdout
     assert quiet.stderr == ""
+
+
+def test_ask_consumes_delayed_stream_and_records_metrics(
+    stub_server: Callable[[StubConfig | None], StubOllamaServer],
+    env: dict[str, str],
+    config_path: Path,
+) -> None:
+    server = stub_server(
+        StubConfig(chat_chunks=("one", " two", " three", " four", " five"), chat_delay_ms=50)
+    )
+    result = run_cml(config_path, cml_env(env, server), "ask", "hi", "--stream")
+    assert result.returncode == 0
+    assert result.stdout.strip() == "one two three four five"
+    assert re.search(r"^\[5 tok \| 50\.0 tok/s \|", result.stderr)
 
 
 def test_ask_returns_json_and_exit_codes(
@@ -311,11 +326,27 @@ async def test_stream_metrics_capture_ttft_and_meta() -> None:
     metrics.start()
     await asyncio.sleep(0.01)
     metrics.observe(StreamChunk(text="a"))
-    metrics.observe(
-        StreamChunk(text="b", meta={"eval_count": 2, "eval_duration": 100_000_000})
-    )
+    metrics.observe(StreamChunk(text="b", meta={"eval_count": 2, "eval_duration": 100_000_000}))
     assert metrics.ttft_s is not None and metrics.ttft_s >= 0.01
     assert metrics.chars == 2
     assert metrics.tokens == 2
     assert metrics.tokens_per_second == pytest.approx(20.0)
     assert metrics.snapshot()["chunks"] == 2
+
+
+@pytest.mark.asyncio
+async def test_collect_preserves_slow_chunks_and_final_metrics() -> None:
+    text, metrics = await _collect(
+        chunks(
+            ("one", 0, {}),
+            (" two", 0.04, {}),
+            (" three", 0.04, {}),
+            (" four", 0.04, {}),
+            (" five", 0.04, {}),
+            ("", 0, {"eval_count": 5, "eval_duration": 100_000_000}),
+        ),
+        stream_output=False,
+    )
+    assert text == "one two three four five"
+    assert metrics.tokens == 5
+    assert metrics.tokens_per_second == pytest.approx(50.0)
