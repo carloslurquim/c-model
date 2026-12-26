@@ -10,6 +10,26 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 - Plan a Python plugin runtime behind the python_plugins experiment flag.
 - Plan remote tools behind the remote_tools experiment flag.
 
+## [0.2.0] - 2026-12-26
+
+### Removed
+
+- TUI disabled; code moved to `experimental/tui/`; `textual` removed from runtime dependencies.
+- Bare `INFO` line leak on gated commands.
+
+### Changed
+
+- Default `cml` (no args) prints welcome + status; no TUI launch.
+- CLI styling: colors, tables, help formatting; error format `error[CODE]: message` on stderr; `--help` marks experimental commands with `(experimental)`.
+- Error taxonomy split: `CM-E702` reserved for strict-mode kernel sandbox rejection; `CML-CFG-001..004` for capability, config, and CLI validation; `CML-E010` for gated features.
+- Spinners and progress bars in `ask`, `pull`, `run`; disabled in non-TTY, `NO_COLOR=1`, `CML_REDUCED_MOTION=1`.
+- Streaming in `ask` shows tokens live.
+- CLI-level error codes reclassified per the taxonomy above.
+
+### Fixed
+
+- Grandchild-kill race in sandbox tests.
+
 ## [0.1.3] - 2026-12-26
 
 ### Security

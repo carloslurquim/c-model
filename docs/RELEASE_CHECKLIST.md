@@ -1,10 +1,11 @@
 # Release checklist
 
-Current version: 0.1.3.
+Current version: 0.2.0.
 
+- [x] v0.2.0 tagged and release published
+- [x] Downloaded asset passes six scrubbed commands
+- [x] Downloaded asset `cml` no args does not launch TUI
+- [x] Downloaded asset `cml browser` exits 3 with `CML-E010`
 - [ ] Fresh idle perf gate after host load clears; confirm all gates pass with median <= budget * 1.20
-- [x] CI green on tag v0.1.3
-- [x] Release asset verifies in a scrubbed environment
-- [x] `--version` matches tag v0.1.3
-- [x] Pages live at https://carloslurquim.github.io/c-model/
-- [x] CHANGELOG has `[0.1.3]` section
+- [ ] `cml pull <small model>` shows determinate progress bar against a real Ollama server and prints a summary line
+- [ ] `cml run <script>` with SIGINT exits 130, kills the child and its descendants, leaves no orphan
