@@ -55,6 +55,7 @@ EXIT_CODES.update(
         "CML-CFG-001": EXIT_USAGE,
         "CML-CFG-002": EXIT_USAGE,
         "CML-CFG-003": EXIT_USAGE,
+        "CML-CFG-004": EXIT_USAGE,
     }
 )
 

@@ -37,3 +37,11 @@ by default.
 
 `CML-E010` reports a feature gated behind an experiment flag. It exits 3.
 `CM-E702` remains reserved for sandbox policy rejection in strict mode.
+
+| Code | Meaning | Exit |
+| --- | --- | --- |
+| CML-E010 | Feature gated behind an experiment flag | 3 |
+| CML-CFG-001 | Unknown config key, experiment, or capability | 1 |
+| CML-CFG-002 | Invalid config value or CLI input | 1 |
+| CML-CFG-003 | Invalid config selection or combination | 1 |
+| CML-CFG-004 | Config file cannot be read | 1 |

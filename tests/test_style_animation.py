@@ -93,3 +93,16 @@ def test_spinner_propagates_interrupt_and_runs_no_orphan(monkeypatch: pytest.Mon
     with pytest.raises(KeyboardInterrupt), style.spinner("running", work):
         pass
     assert child.wait(timeout=2) == -signal.SIGTERM
+
+
+def test_cm_e702_only_in_landlock() -> None:
+    result = subprocess.run(
+        ["grep", "-RIn", "CM-E702", "src/cml/"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    for line in result.stdout.splitlines():
+        assert any(
+            allowed in line for allowed in ("sandbox/landlock.py", "errors.py")
+        ), line
