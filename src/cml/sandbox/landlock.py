@@ -198,10 +198,12 @@ def probe_rules() -> dict[str, Any]:
     return result
 
 
-def _fail(status: dict[str, Any], message: str, *, strict: bool) -> dict[str, Any]:
+def _fail(
+    status: dict[str, Any], message: str, *, strict: bool, code: str = "CM-E701"
+) -> dict[str, Any]:
     """Raise in strict mode and otherwise return a degraded status."""
     if strict:
-        raise CmError("CM-E701", message)
+        raise CmError(code, message)
     status["degraded"] = True
     return status
 
@@ -219,14 +221,18 @@ def apply(
     abi = landlock_abi()
     status: dict[str, Any] = {"landlock_abi": abi, "mode": mode, "degraded": False}
     if mode == "off":
-        return _fail(status, "landlock disabled by configuration", strict=strict)
+        status["landlock"] = "disabled"
+        status["reason"] = "landlock disabled by configuration"
+        if strict:
+            raise CmError("CM-E701", status["reason"])
+        return status
     if abi is None or abi < 1:
         status["landlock"] = "unavailable"
         if not policy.net and policy.exec:
             raise CmError("CM-E701", "cannot guarantee no-network with exec")
         if apply_seccomp() == "active":
             status["seccomp"] = "active"
-        return _fail(status, "landlock unavailable", strict=strict)
+        return _fail(status, "landlock unavailable", strict=strict, code="CM-E702")
     if mode == "required" and abi < 4 and not policy.net:
         status["landlock"] = f"abi {abi}"
         if apply_seccomp() != "active":
@@ -244,7 +250,16 @@ def apply(
     attr: Any = _RulesetAttr(handled, handled_net) if abi >= 4 else _RulesetAttrFs(handled)
     ruleset_fd = _syscall(_CREATE, ctypes.byref(attr), _ruleset_attr_size(abi), 0)
     if ruleset_fd < 0:
-        raise CmError("CM-E702", f"landlock ruleset rejected: errno {-ruleset_fd}")
+        status["landlock"] = "degraded"
+        status["reason"] = f"create errno {-ruleset_fd}"
+        if apply_seccomp() == "active":
+            status["seccomp"] = "active"
+        return _fail(
+            status,
+            f"landlock ruleset rejected: errno {-ruleset_fd}",
+            strict=strict,
+            code="CM-E702",
+        )
     try:
         read_roots = set(_roots(policy.fs_read, script_dir))
         write_roots = set(_write_roots(policy, script_dir))
@@ -274,10 +289,22 @@ def apply(
             )
         status["rules"] = added
         if added == 0:
-            status["landlock"] = f"abi {abi} rules rejected"
-            return _fail(status, "landlock rules rejected by kernel", strict=strict)
+            status["landlock"] = "degraded"
+            status["reason"] = "rules rejected by kernel"
+            if apply_seccomp() == "active":
+                status["seccomp"] = "active"
+            return _fail(
+                status,
+                "landlock rules rejected by kernel",
+                strict=strict,
+                code="CM-E702",
+            )
         if _syscall(_RESTRICT, ruleset_fd, 0) < 0:
-            raise CmError("CM-E702", "landlock restrict failed")
+            status["landlock"] = "degraded"
+            status["reason"] = "restrict failed"
+            if apply_seccomp() == "active":
+                status["seccomp"] = "active"
+            return _fail(status, "landlock restrict failed", strict=strict, code="CM-E702")
     finally:
         os.close(ruleset_fd)
     seccomp_status = apply_seccomp()

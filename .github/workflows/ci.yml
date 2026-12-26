@@ -22,9 +22,10 @@ jobs:
       - run: uv sync --all-groups
       - run: uv run ruff check .
       - run: uv run mypy --strict
-      - run: uv run pytest -q
+      - run: uv run pytest -q -k "not bundle"
       - run: uv run python scripts/perf_gate.py --allow-loaded
       - run: ./scripts/build.sh
+      - run: uv run pytest -q -k bundle
       - name: Scrubbed minimal loop
         run: |
           set -eu

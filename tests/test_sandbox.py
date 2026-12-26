@@ -164,3 +164,46 @@ def test_landlock_ruleset_reports_active_or_degraded(tmp_path: Path) -> None:
     policy = CapabilitySet.from_mapping({"fs_write": ["./out"]})
     status = apply_landlock(policy, script_dir=tmp_path, cwd=tmp_path)
     assert status["landlock"].startswith("active") or status["degraded"]
+
+
+def test_landlock_four_states_keep_capability_checks_authoritative(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import cml.sandbox.landlock as landlock
+
+    policy = CapabilitySet.from_mapping({"fs_read": ["./data"]})
+    secret = tmp_path.parent / "secret.txt"
+    secret.write_text("hidden", encoding="utf-8")
+    monkeypatch.setattr(landlock, "apply_seccomp", lambda: "active")
+
+    monkeypatch.setattr(landlock, "landlock_abi", lambda: None)
+    unavailable = landlock.apply(policy, script_dir=tmp_path, cwd=tmp_path)
+    assert unavailable["landlock"] == "unavailable"
+    assert unavailable["degraded"] is True
+    with pytest.raises(CmError) as strict_unavailable:
+        landlock.apply(policy, script_dir=tmp_path, cwd=tmp_path, strict=True)
+    assert strict_unavailable.value.code == "CM-E702"
+
+    monkeypatch.setattr(landlock, "landlock_abi", lambda: 10)
+    monkeypatch.setattr(
+        landlock,
+        "_syscall",
+        lambda number, *args: -1 if number == landlock._CREATE else 0,
+    )
+    degraded = landlock.apply(policy, script_dir=tmp_path, cwd=tmp_path)
+    assert degraded["landlock"] == "degraded"
+    assert "errno 1" in degraded["reason"]
+    with pytest.raises(CmError) as strict_degraded:
+        landlock.apply(policy, script_dir=tmp_path, cwd=tmp_path, strict=True)
+    assert strict_degraded.value.code == "CM-E702"
+
+    disabled = landlock.apply(policy, script_dir=tmp_path, cwd=tmp_path, mode="off")
+    assert disabled["landlock"] == "disabled"
+    assert disabled["degraded"] is False
+    with pytest.raises(CmError) as strict_disabled:
+        landlock.apply(policy, script_dir=tmp_path, cwd=tmp_path, mode="off", strict=True)
+    assert strict_disabled.value.code == "CM-E701"
+
+    with pytest.raises(CmError) as outside:
+        authorize_fs_read(policy, "../secret.txt", tmp_path)
+    assert outside.value.code == "CM-E401"
