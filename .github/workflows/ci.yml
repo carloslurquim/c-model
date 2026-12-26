@@ -26,6 +26,7 @@ jobs:
       - run: uv audit --locked
       - run: uv run ruff check .
       - run: uv run mypy --strict
+      - run: uv run python scripts/check_release_consistency.py
       - run: uv run pytest -q -ra --cov=cmodel --cov-report=term-missing:skip-covered -k "not bundle"
       - name: Lint workflows and shell scripts
         run: |
@@ -37,6 +38,7 @@ jobs:
       - run: actionlint .github/workflows/*.yml
       - run: shellcheck scripts/*.sh
       - run: ./scripts/build.sh
+      - run: uv build --wheel
       - run: uv run python scripts/perf_gate.py --allow-loaded
       - run: uv run pytest -q -ra -k bundle
       - name: Scrubbed minimal loop
