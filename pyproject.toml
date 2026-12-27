@@ -4,10 +4,10 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cmodel-kit"
-version = "0.3.0"
+version = "0.3.1"
 description = "C-Model: a self-contained Linux CLI runtime"
 readme = "README.md"
-requires-python = ">=3.14,<3.15"
+requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "Carlos Lurqui", url = "https://github.com/carloslurquim" }]
 dependencies = [
@@ -46,7 +46,7 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
+target-version = "py312"
 extend-exclude = ["experimental"]
 
 [tool.ruff.lint]
@@ -54,6 +54,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.mypy]
 strict = true
-python_version = "3.14"
+python_version = "3.12"
 files = ["src"]
 show_error_codes = true

@@ -1,15 +1,25 @@
-<div align="center">
+[ci]: https://github.com/carloslurquim/c-model/actions/workflows/ci.yml
+[release]: https://github.com/carloslurquim/c-model/releases/latest
+[license]: https://github.com/carloslurquim/c-model/blob/main/LICENSE
 
-<img src="docs/banner.png" alt="C-Model banner">
+[cli]: https://github.com/carloslurquim/c-model/blob/main/docs/cli.md
+[config]: https://github.com/carloslurquim/c-model/blob/main/docs/config.md
+[scripting]: https://github.com/carloslurquim/c-model/blob/main/docs/python-scripting.md
+[security]: https://github.com/carloslurquim/c-model/blob/main/docs/security.md
+[scheduler]: https://github.com/carloslurquim/c-model/blob/main/docs/scheduler.md
+[api]: https://github.com/carloslurquim/c-model/blob/main/docs/api.md
+[development]: https://github.com/carloslurquim/c-model/blob/main/docs/development.md
 
-# C-Model
+[uv]: https://docs.astral.sh/uv/
+[pypi]: https://pypi.org/project/cmodel-kit
+
+[author]: https://github.com/carloslurquim
+
+<div align="left">
+
+<img src="docs/banner.png" alt="banner">
 
 Linux CLI and `cmodel` library for local AI, sandboxed Python, and scheduled automation.
-
-[![CI](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml/badge.svg)](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/cmodel-kit?color=2563EB)](https://pypi.org/project/cmodel-kit/)
-[![Release](https://img.shields.io/github/v/release/carloslurquim/c-model?color=2563EB)](https://github.com/carloslurquim/c-model/releases/latest)
-[![License](https://img.shields.io/badge/license-MIT-2563EB)](LICENSE)
 
 </div>
 
@@ -20,7 +30,7 @@ runner mode applies kernel restrictions to untrusted scripts.
 
 ## Install
 
-Download the Linux CLI from [GitHub Releases](https://github.com/carloslurquim/c-model/releases/latest):
+Download the Linux CLI from [GitHub Releases][release]:
 
 ```sh
 unzip cml-linux-x86_64-<version>.zip
@@ -28,14 +38,14 @@ cd cml
 ./cml --version
 ```
 
-Install the library and `cml` CLI from PyPI:
+Install the library and `cml` CLI from [PyPI][pypi]:
 
 ```sh
 pip install cmodel-kit
 ```
 
 The import remains `cmodel` and the command remains `cml`. For source work,
-install Python 3.14 and [uv](https://docs.astral.sh/uv/):
+install Python 3.12 and [uv][uv]:
 
 ```sh
 uv sync
@@ -67,10 +77,10 @@ cml ask "Explain Landlock briefly"
 
 `cml --help` lists commands. `cml version` prints the installed version and, in
 source checkouts, the Git SHA. `cml version --check-github` checks the latest
-GitHub release; only that flag uses the network. See the [CLI reference](docs/cli.md).
+GitHub release; only that flag uses the network. See the [CLI reference][cli].
 
 `cml config path` prints the active TOML file and `cml config show` prints the
-defaults. See [Configuration](docs/config.md).
+defaults. See [Configuration][config].
 
 ## Python library
 
@@ -102,25 +112,25 @@ cml run examples/system_report.py
 ```
 
 Library mode is not a sandbox. `@cap` opts trusted calls into capability checks;
-it does not isolate Python code. See [Python scripting](docs/python-scripting.md).
+it does not isolate Python code. See [Python scripting][scripting].
 
 ## Runner and isolation
 
 `cml run` executes a Python file in a spawned child with a static capability
 manifest, rlimits, audit records, and active Landlock enforcement. Missing
 enforcement fails closed. Stdlib and private `cmodel` imports are not a security
-boundary. See the [security model](docs/security.md).
+boundary. See the [security model][security].
 
 ## Scheduling
 
 Schedule a script with `cml schedule add FILE.py --every 1m`. Inspect stored
 runs with `cml tasks list` and `cml tasks show RUN_ID`. See the
-[scheduler guide](docs/scheduler.md).
+[scheduler guide][scheduler].
 
 ## API
 
 The loopback API is experimental, off by default, and has placeholder endpoints.
-See the [API guide](docs/api.md).
+See the [API guide][api].
 
 ## Development
 
@@ -135,13 +145,12 @@ actionlint .github/workflows/*.yml
 ./scripts/build.sh
 ```
 
-See [Development](docs/development.md) for the test layout, build process,
+See [Development][development] for the test layout, build process,
 performance gates, and contribution guidelines.
 
 ## License
 
-Released under the [MIT License](LICENSE) by [Carlos Lurqui](https://github.com/carloslurquim).
-
+Released under the [MIT License][license] by [Carlos Lurqui][author].
 
 <!-- <div align="center">
   <img src="https://github.com/user-attachments/assets/cc62abce-47e4-4137-9519-32c87159cf61">

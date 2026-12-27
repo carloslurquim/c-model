@@ -4,6 +4,16 @@ The format is based on Keep a Changelog
 (https://keepachangelog.com/en/1.1.0/) and this project adheres
 to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-27
+
+Relax requires-python to >=3.12; no 3.13/3.14 features are required
+(PEP 695 type aliases need 3.12).
+
+### Fixed
+
+- Postpone annotations that reference type-only imports so the package imports on Python 3.12.
+- Allow Landlock sandboxes to read system shared libraries when the interpreter runtime roots exclude `/usr`.
+
 ## [Unreleased]
 
 ### Added
@@ -227,7 +237,8 @@ Initial public release.
 - Store API tokens with 0600 permissions and compare bearer tokens in constant time.
 - Record degraded Landlock enforcement in audit events.
 
-[Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/carloslurquim/c-model/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/carloslurquim/c-model/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/carloslurquim/c-model/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/carloslurquim/c-model/compare/v0.2.1...v0.2.2

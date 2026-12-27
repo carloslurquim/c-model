@@ -21,7 +21,7 @@ def _fetch_json(url: str, timeout: float = 2.0) -> dict[str, object] | None:
     try:
         with urllib.request.urlopen(url, timeout=timeout) as response:
             payload = json.loads(response.read().decode("utf-8"))
-    except urllib.error.URLError, OSError, ValueError, TimeoutError:
+    except (urllib.error.URLError, OSError, ValueError, TimeoutError):
         return None
     return payload if isinstance(payload, dict) else None
 

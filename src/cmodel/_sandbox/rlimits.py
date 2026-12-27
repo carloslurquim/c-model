@@ -23,11 +23,11 @@ def apply(limits: Mapping[str, Any]) -> dict[str, str]:
         name = str(key)
         try:
             resource.setrlimit(key, (value, value))
-        except OSError, ValueError:
+        except (OSError, ValueError):
             status[name] = "unavailable"
     nproc = int(limits.get("max_spawned_jobs", 4)) + 2
     try:
         resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))
-    except OSError, ValueError:
+    except (OSError, ValueError):
         status["RLIMIT_NPROC"] = "unavailable"
     return status

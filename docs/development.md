@@ -1,6 +1,6 @@
 # Development
 
-Requires Python 3.14 and `uv`.
+Requires Python 3.12 and `uv`.
 
 ## Environment and tests
 
@@ -37,7 +37,7 @@ CI. The import package is `cmodel`; the CLI binary remains `cml`.
 
 ## Contribution guidelines
 
-- Keep changes focused and Linux-first; preserve Python 3.14 compatibility.
+- Keep changes focused and Linux-first; preserve Python 3.12 compatibility.
 - Add or update tests for behavior changes and run the commands above.
 - Do not weaken sandbox checks, performance budgets, or quality gates.
 - Document user-visible behavior in the relevant Markdown guide.

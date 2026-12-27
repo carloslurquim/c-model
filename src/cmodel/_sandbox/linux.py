@@ -22,7 +22,7 @@ def landlock_abi() -> int | None:
         syscall.restype = c_long
         syscall.argtypes = (c_long, c_void_p, c_long, c_long)
         version = syscall(_LANDLOCK_CREATE_RULESET, None, 0, _LANDLOCK_CREATE_RULESET_VERSION)
-    except AttributeError, OSError:
+    except (AttributeError, OSError):
         return None
     return int(version) if version >= 0 else None
 

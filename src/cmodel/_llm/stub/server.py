@@ -114,13 +114,13 @@ class StubOllamaServer:
             self.request_times_wall.append(wall)
             self.request_wall_by_path.append((path, wall))
             await self._dispatch(method, path, body, reader, writer)
-        except asyncio.IncompleteReadError, ConnectionError, OSError:
+        except (asyncio.IncompleteReadError, ConnectionError, OSError):
             self.disconnects += 1
         finally:
             writer.close()
             try:
                 await writer.wait_closed()
-            except ConnectionError, OSError:
+            except (ConnectionError, OSError):
                 self.disconnects += 1
 
     async def _dispatch(

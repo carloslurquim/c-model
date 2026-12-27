@@ -14,7 +14,7 @@ cd cml
 ./cml --version
 ```
 
-For source work, install Python 3.14 and [uv](https://docs.astral.sh/uv/):
+For source work, install Python 3.12 and [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv sync

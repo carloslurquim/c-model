@@ -162,7 +162,7 @@ def _worker_main(connection: Any) -> None:
         sandbox_linux.set_no_new_privs()
         try:
             request = ScriptRequest.from_object(incoming.get("request"))
-        except KeyError, TypeError, ValueError:
+        except (KeyError, TypeError, ValueError):
             _send(connection, "Error", code="CM-E703", message="invalid request")
             return
         limits = {
@@ -263,7 +263,7 @@ class Supervisor:
                 if parent.poll(_POLL_INTERVAL):
                     try:
                         line = parent.recv()
-                    except EOFError, ConnectionError:
+                    except (EOFError, ConnectionError):
                         break
                     if isinstance(line, bytes):
                         line = line.decode("utf-8")

@@ -56,7 +56,12 @@ class ApiServer:
                 f"Content-Length: {len(response)}\r\nConnection: close\r\n\r\n".encode()
             )
             writer.write(response)
-        except asyncio.IncompleteReadError, asyncio.LimitOverrunError, TimeoutError, ValueError:
+        except (
+            asyncio.IncompleteReadError,
+            asyncio.LimitOverrunError,
+            TimeoutError,
+            ValueError,
+        ):
             writer.write(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
         finally:
             await writer.drain()
@@ -81,7 +86,7 @@ class ApiServer:
         if method == "POST" and target == "/v1/ask":
             try:
                 request = json.loads(body or b"{}")
-            except json.JSONDecodeError, UnicodeDecodeError:
+            except (json.JSONDecodeError, UnicodeDecodeError):
                 return 400, "application/json", {"ok": False}
             if not isinstance(request, dict) or not isinstance(request.get("prompt"), str):
                 return 400, "application/json", {"ok": False}

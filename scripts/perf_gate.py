@@ -87,7 +87,7 @@ def import_costs(flag: str) -> list[tuple[int, str]]:
             continue
         try:
             self_us = int(parts[0].split()[-1])
-        except IndexError, ValueError:
+        except (IndexError, ValueError):
             continue
         rows.append((self_us, parts[2].strip()))
     return sorted(rows, reverse=True)[:5]

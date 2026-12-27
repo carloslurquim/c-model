@@ -127,6 +127,7 @@ def _runtime_roots() -> tuple[Path, ...]:
     for value in (sys.prefix, sys.base_prefix, getattr(sys, "_MEIPASS", None)):
         if isinstance(value, str):
             candidates.add(Path(value))
+    candidates.update((Path("/lib"), Path("/lib64"), Path("/usr/lib"), Path("/usr/lib64")))
     package = globals().get("__file__")
     if isinstance(package, str):
         candidates.add(Path(package).resolve().parent.parent)
