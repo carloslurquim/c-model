@@ -365,7 +365,8 @@ def test_rlimits_keep_address_space_floor(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(
         resource, "setrlimit", lambda key, value: applied.append((key, value))
     )
-    rlimits.apply({"max_memory_mb": 256}, pid_isolated=False)
+    with pytest.raises(CmError):
+        rlimits.apply({"max_memory_mb": 256}, pid_isolated=False, strict=True)
     assert any(
         key == resource.RLIMIT_AS and value[0] >= 1024 * 1024 * 1024
         for key, value in applied

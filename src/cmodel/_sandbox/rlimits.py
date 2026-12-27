@@ -26,6 +26,9 @@ def apply(
     }
     for key, value in values.items():
         name = str(key)
+        if key == resource.RLIMIT_AS and not strict:
+            status[name] = "deferred (non-strict)"
+            continue
         try:
             resource.setrlimit(key, (value, value))
         except (OSError, ValueError):
