@@ -40,7 +40,7 @@ def _fixture(tmp_path: Path, *, mismatch: bool = False) -> tuple[str, Path]:
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     if mismatch:
         digest = "0" * 64
-    (release / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n", encoding="utf-8")
+    (release / "SHA256SUMS").write_text(f"{digest}  dist/{archive.name}\n", encoding="utf-8")
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _handler(release))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -140,3 +140,8 @@ def test_installer_help_and_unsupported_platform(tmp_path: Path) -> None:
     )
     assert result.returncode != 0
     assert "unsupported platform" in result.stderr
+
+
+def test_release_workflow_publishes_installer() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "install.sh" in workflow.split("gh release create", 1)[1]

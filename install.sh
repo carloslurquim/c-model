@@ -113,7 +113,7 @@ download "$base/SHA256SUMS" "$temp_dir/SHA256SUMS"
 ok "Download completed"
 
 info "Verifying SHA-256..."
-expected=$(awk -v name="$archive" '$2 == name || $2 == "./" name { print $1; exit }' \
+expected=$(awk -v name="$archive" '{ path = $2; sub(/^.*\//, "", path) } path == name { print $1; exit }' \
     "$temp_dir/SHA256SUMS")
 [ -n "$expected" ] || fail "no SHA-256 entry for $archive"
 actual=$(sha256sum "$temp_dir/$archive" | awk '{print $1}')

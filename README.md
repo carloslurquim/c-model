@@ -38,6 +38,13 @@ runner mode applies kernel restrictions to untrusted scripts.
 
 ## Install
 
+> [!TIP]
+> On Linux x86_64, install the current release with the verified installer:
+>
+> ```sh
+> curl -fsSL https://github.com/carloslurquim/c-model/releases/download/v0.3.2/install.sh | sh
+> ```
+
 Download the Linux CLI from [GitHub Releases][release]:
 
 ```sh

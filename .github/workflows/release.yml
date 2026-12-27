@@ -61,6 +61,7 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             dist/cml-linux-x86_64-*.zip \
             dist/cml-metrics-*.svg \
+            install.sh \
             --title "${GITHUB_REF_NAME}" \
             --notes-file release-notes.md
       - name: Asset checksums
