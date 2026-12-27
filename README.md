@@ -1,25 +1,32 @@
-[ci]: https://github.com/carloslurquim/c-model/actions/workflows/ci.yml
-[release]: https://github.com/carloslurquim/c-model/releases/latest
-[license]: https://github.com/carloslurquim/c-model/blob/main/LICENSE
+[ci]:          https://github.com/carloslurquim/c-model/actions/workflows/ci.yml
+[release]:     https://github.com/carloslurquim/c-model/releases/latest
+[license]:     https://github.com/carloslurquim/c-model/blob/main/LICENSE
 
-[cli]: https://github.com/carloslurquim/c-model/blob/main/docs/cli.md
-[config]: https://github.com/carloslurquim/c-model/blob/main/docs/config.md
-[scripting]: https://github.com/carloslurquim/c-model/blob/main/docs/python-scripting.md
-[security]: https://github.com/carloslurquim/c-model/blob/main/docs/security.md
-[scheduler]: https://github.com/carloslurquim/c-model/blob/main/docs/scheduler.md
-[api]: https://github.com/carloslurquim/c-model/blob/main/docs/api.md
+[pypi]:        https://pypi.org/project/cmodel-kit
+[uv]:          https://docs.astral.sh/uv/
+
+[cli]:         https://github.com/carloslurquim/c-model/blob/main/docs/cli.md
+[config]:      https://github.com/carloslurquim/c-model/blob/main/docs/config.md
+[scripting]:   https://github.com/carloslurquim/c-model/blob/main/docs/python-scripting.md
+[security]:    https://github.com/carloslurquim/c-model/blob/main/docs/security.md
+[scheduler]:   https://github.com/carloslurquim/c-model/blob/main/docs/scheduler.md
+[api]:         https://github.com/carloslurquim/c-model/blob/main/docs/api.md
 [development]: https://github.com/carloslurquim/c-model/blob/main/docs/development.md
 
-[uv]: https://docs.astral.sh/uv/
-[pypi]: https://pypi.org/project/cmodel-kit
-
-[author]: https://github.com/carloslurquim
+[author]:      https://github.com/carloslurquim
 
 <div align="left">
 
-<img src="docs/banner.png" alt="banner">
+  <img src="docs/banner.png" alt="banner">
 
-Linux CLI and `cmodel` library for local AI, sandboxed Python, and scheduled automation.
+  <p align="left">
+    <a href="https://github.com/carloslurquim/c-model/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/carloslurquim/c-model/ci.yml?branch=main&amp;style=for-the-badge&amp;labelColor=0D1117&amp;color=0055FF" alt="CI"></a>
+    <a href="https://github.com/carloslurquim/c-model/releases"><img src="https://img.shields.io/github/v/release/carloslurquim/c-model?style=for-the-badge&amp;labelColor=0D1117&amp;color=0055FF" alt="Release"></a>
+    <a href="https://pypi.org/project/cmodel-kit"><img src="https://img.shields.io/pypi/v/cmodel-kit?style=for-the-badge&amp;labelColor=0D1117&amp;color=0055FF" alt="PyPI"></a>
+    <a href="https://pypi.org/project/cmodel-kit"><img src="https://img.shields.io/pypi/dm/cmodel-kit?style=for-the-badge&amp;labelColor=0D1117&amp;color=0055FF" alt="Downloads"></a>
+  </p>
+
+  Linux CLI and `cmodel` library for local AI, sandboxed Python, and scheduled automation.
 
 </div>
 
