@@ -367,6 +367,9 @@ def test_rlimits_keep_address_space_floor(monkeypatch: pytest.MonkeyPatch) -> No
     )
     with pytest.raises(CmError):
         rlimits.apply({"max_memory_mb": 256}, pid_isolated=False, strict=True)
+    status = rlimits.apply({"max_spawned_jobs": 4}, pid_isolated=True, strict=False)
+    assert status["RLIMIT_NPROC"] == "deferred (non-strict)"
+    assert all(key != resource.RLIMIT_NPROC for key, _ in applied)
     assert any(
         key == resource.RLIMIT_AS and value[0] >= 1024 * 1024 * 1024
         for key, value in applied
