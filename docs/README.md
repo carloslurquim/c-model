@@ -26,6 +26,7 @@ behavior, limits, or error codes.
 ## Development
 
 - [Development environment](development.md): dependencies, tests, and build process.
+- [Code review bot](code-review.md): free automated pull request checks.
 - [Contribution guidelines](development.md#contribution-guidelines).
 
 Project status and release history are in the root [CHANGELOG](../CHANGELOG.md).

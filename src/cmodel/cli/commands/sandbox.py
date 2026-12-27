@@ -121,6 +121,18 @@ def _stop(process: BaseProcess, pgid: int | None) -> None:
         process.join(0.5)
 
 
+def _reported_pid(
+    pid_parent: Connection, fallback: int, status_parent: Connection, deadline: float
+) -> int:
+    """Read the namespace child PID before the status pipe can win the race."""
+    while time.monotonic() < deadline:
+        if pid_parent.poll(0.01):
+            return int(pid_parent.recv())
+        if status_parent.poll(0):
+            break
+    return fallback
+
+
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run a command with read-only cwd and no network by default."""
     argv = _argv(args)
@@ -176,11 +188,9 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     timed_out = False
     pgid: int | None = None
     process.start()
-    pgid = process.pid
     child.close()
     pid_child.close()
-    if pid_parent.poll(max(0.01, min(0.2, timeout_s))):
-        pgid = pid_parent.recv()
+    pgid = _reported_pid(pid_parent, process.pid, parent, deadline)
     try:
         status_received = False
         while not status_received and process.is_alive() and time.monotonic() < deadline:
@@ -196,6 +206,8 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         if process.is_alive() and time.monotonic() >= deadline:
             timed_out = True
         if timed_out:
+            if pgid == process.pid and pid_parent.poll(0.01):
+                pgid = int(pid_parent.recv())
             _stop(process, pgid)
             sys.stderr.write(f"cml: sandbox timed out after {timeout_s:g}s\n")
             return EXIT_LIMIT

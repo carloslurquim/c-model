@@ -12,6 +12,7 @@
 [scheduler]:   https://github.com/carloslurquim/c-model/blob/main/docs/scheduler.md
 [api]:         https://github.com/carloslurquim/c-model/blob/main/docs/api.md
 [development]: https://github.com/carloslurquim/c-model/blob/main/docs/development.md
+[review]:      https://github.com/carloslurquim/c-model/blob/main/docs/code-review.md
 
 [author]:      https://github.com/carloslurquim
 
@@ -154,6 +155,7 @@ actionlint .github/workflows/*.yml
 
 See [Development][development] for the test layout, build process,
 performance gates, and contribution guidelines.
+Pull requests use the [Code review bot][review].
 
 ## License
 

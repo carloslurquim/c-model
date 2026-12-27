@@ -8,6 +8,8 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Validate release versions before using them in installer paths.
+- Build the bundle from the locked dependency set.
 - Scope `RLIMIT_NPROC` to a private PID/user namespace; strict mode fails closed when unavailable.
 - Add `cml sandbox --timeout` with process-group termination and a minimal, explicit environment policy.
 - Make global and command-level JSON output consistent, including structured errors and exit status 5 for timeouts.
@@ -16,6 +18,7 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add a free, dependency-free GitHub pull request review bot with documented rules.
 - Verified `install.sh` with SHA-256 validation, atomic installation, and idempotent PATH management.
 - Raise the spawn performance budget to 120 ms for private namespace setup.
 

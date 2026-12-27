@@ -1,0 +1,45 @@
+[bot]
+marker = "<!-- c-model-code-review-bot -->"
+max_findings = 20
+max_diff_bytes = 400000
+ignore_marker = "code-review-ignore"
+fail_on_high = true
+ignore_paths = [
+  ".github/code-review-bot.toml",
+  "tests/test_code_review_bot.py",
+  "*.md",
+  "*.lock",
+  "*.svg",
+  "*.png",
+  "docs/*",
+]
+
+[[rules]]
+id = "debug-statement"
+severity = "high"
+pattern = '(?:\bbreakpoint\(\)|\bpdb\.set_trace\(\))'
+message = "Remove debugging statements before merging."
+
+[[rules]]
+id = "shell-injection"
+severity = "high"
+pattern = '\bshell\s*=\s*True\b'
+message = "Avoid shell=True with untrusted input; pass an argument list instead."
+
+[[rules]]
+id = "hardcoded-secret"
+severity = "high"
+pattern = "(?i)\\b(?:api[_-]?key|secret|password|token)\\s*[:=]\\s*[\"'][^\"']{12,}[\"']"
+message = "Do not commit credentials; load them from configuration or secrets."
+
+[[rules]]
+id = "destructive-shell"
+severity = "high"
+pattern = '\brm\s+-rf\s+/(?:\s|$)'
+message = "A destructive command targets the filesystem root; verify it before merging."
+
+[[rules]]
+id = "temporary-marker"
+severity = "low"
+pattern = '\b(?:TODO|FIXME|XXX|WIP)\b'
+message = "Resolve or track this temporary marker before merging."

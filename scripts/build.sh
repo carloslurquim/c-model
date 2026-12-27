@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 version=$(uv run python -c 'from cmodel.version import release_version; print(release_version())')
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1700000000}
 rm -rf dist/cml dist/cml-linux-x86_64-"$version".zip
-uv sync
+uv sync --locked
 uv run pyinstaller --noconfirm --clean cml.spec
 
 cat > dist/cml/cml <<'SH'

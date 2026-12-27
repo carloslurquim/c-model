@@ -101,6 +101,9 @@ else
     [ -n "$VERSION" ] || fail "could not resolve a stable release"
     base="https://github.com/${REPO}/releases/download/v${VERSION}"
 fi
+case "$VERSION" in
+    ''|*[!A-Za-z0-9._-]*) fail "invalid release version: $VERSION" ;;
+esac
 
 archive="cml-linux-x86_64-${VERSION}.zip"
 ok "Release selected: v${VERSION}"
