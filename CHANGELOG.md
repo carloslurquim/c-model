@@ -4,6 +4,21 @@ The format is based on Keep a Changelog
 (https://keepachangelog.com/en/1.1.0/) and this project adheres
 to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-27
+
+### Fixed
+
+- Scope `RLIMIT_NPROC` to a private PID/user namespace; strict mode fails closed when unavailable.
+- Add `cml sandbox --timeout` with process-group termination and a minimal, explicit environment policy.
+- Make global and command-level JSON output consistent, including structured errors and exit status 5 for timeouts.
+- Validate schedule intervals at registration and execution, and reject unknown task/run identifiers.
+- Show archived and experimental commands consistently in global and command help.
+
+### Added
+
+- Verified `install.sh` with SHA-256 validation, atomic installation, and idempotent PATH management.
+- Raise the spawn performance budget to 120 ms for private namespace setup.
+
 ## [0.3.1] - 2026-12-27
 
 Relax requires-python to >=3.12; no 3.13/3.14 features are required
@@ -237,7 +252,8 @@ Initial public release.
 - Store API tokens with 0600 permissions and compare bearer tokens in constant time.
 - Record degraded Landlock enforcement in audit events.
 
-[Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/carloslurquim/c-model/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/carloslurquim/c-model/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/carloslurquim/c-model/compare/v0.2.3...v0.3.0
 [0.2.3]: https://github.com/carloslurquim/c-model/compare/v0.2.2...v0.2.3

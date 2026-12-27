@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cmodel-kit"
-version = "0.3.1"
+version = "0.3.2"
 description = "C-Model: a self-contained Linux CLI runtime"
 readme = "README.md"
 requires-python = ">=3.12"

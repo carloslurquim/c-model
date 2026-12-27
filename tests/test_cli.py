@@ -122,6 +122,31 @@ def test_help_matches_argparse() -> None:
         assert option in result.stdout and option in parser_help
 
 
+def test_json_contract_is_consistent(tmp_path: Path) -> None:
+    env = bare_env(tmp_path / "json-home")
+    for argv in (("--json", "status"), ("status", "--json")):
+        result = run_cli(*argv, env=env)
+        assert result.returncode == 0, result.stderr
+        payload = json.loads(result.stdout)
+        assert payload["ok"] is True
+        assert payload["command"] == "status"
+        assert set(payload["data"]) == {"cpu", "ram", "disk"}
+    version = run_cli("--json", "version", env=env)
+    assert version.returncode == 0
+    assert "\u2588" not in version.stdout
+    assert json.loads(version.stdout)["command"] == "version"
+    unknown = run_cli("tasks", "show", "missing", "--json", env=env)
+    assert unknown.returncode == 4
+    assert json.loads(unknown.stdout)["error"]["code"] == "CM-E501"
+
+
+def test_sandbox_help_lists_command_options() -> None:
+    result = run_cli("sandbox", "--help")
+    assert result.returncode == 0
+    assert "--timeout" in result.stdout
+    assert "--env" in result.stdout
+
+
 def test_usage_without_tty_keeps_fast_imports() -> None:
     result = run_cli()
     assert result.returncode == 0
@@ -368,7 +393,8 @@ def test_serve_requires_experiment(env: dict[str, str], config_path: Path) -> No
 
 def test_service_is_hidden_and_gated(env: dict[str, str], config_path: Path) -> None:
     help_result = run_cml(config_path, env, "--help")
-    assert "service" not in help_result.stdout
+    assert "service" in help_result.stdout
+    assert "(experimental, gated)" in help_result.stdout
     assert "bench" not in help_result.stdout
     result = run_cml(config_path, env, "service", "install")
     assert result.returncode == 3
@@ -422,7 +448,7 @@ def test_style_helpers_and_streams(monkeypatch: object, capsys: object) -> None:
     style.print_ok("done")
     style.print_error("CML-E010", "gated")
     captured = capsys.readouterr()
-    assert captured.out == "done\n"
+    assert captured.out == "[OK] done\n"
     assert "error[CML-E010]: gated" in captured.err
     assert "\x1b[" not in captured.out + captured.err
 

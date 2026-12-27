@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
+import re
 import shutil
 import signal
 import sys
@@ -21,23 +23,42 @@ from ..._sandbox.policy import CapabilitySet
 from ..._sandbox.rlimits import apply as apply_rlimits
 from ...app import RuntimeContext
 from ...config import strict_sandbox
-from ...errors import EXIT_LIMIT
+from ...errors import EXIT_LIMIT, CmlError
 from .. import style
 
 _CONTEXT = get_context("spawn")
+_SAFE_ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_DENIED_ENV = (
+    "LD_",
+    "PYTHON",
+    "CML_",
+    "CMODEL_",
+    "BASH_ENV",
+    "ENV",
+    "IFS",
+    "SHELLOPTS",
+    "PS4",
+)
 
 
 def _external_child(
     connection: Connection,
+    pid_connection: Connection,
     argv: Sequence[str],
     policy: CapabilitySet,
     limits: dict[str, Any],
     cwd: str,
+    executable: str,
     extra_exec: tuple[str, ...],
     strict: bool,
+    environment: dict[str, str],
 ) -> None:
-    """Apply restrictions and replace this process with the target command."""
+    """Apply restrictions in the PID namespace and exec the target command."""
     try:
+        isolation = sandbox_linux.enter_pid_namespace(
+            strict=strict, report_pid=pid_connection
+        )
+        os.setsid()
         sandbox_linux.set_no_new_privs()
         os.chdir(cwd)
         status = apply_landlock(
@@ -47,15 +68,12 @@ def _external_child(
             strict=strict,
             extra_exec=tuple(Path(item) for item in extra_exec),
         )
-        status.update(apply_rlimits(limits))
+        status.update(isolation)
+        isolated = isolation.get("pid_namespace") == "active"
+        status.update(apply_rlimits(limits, pid_isolated=isolated, strict=strict))
         connection.send(status)
         connection.close()
-        env = {
-            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-            "HOME": os.environ.get("HOME", cwd),
-            "LANG": os.environ.get("LANG", "C.UTF-8"),
-        }
-        os.execvpe(argv[0], list(argv), env)
+        os.execve(executable, list(argv), environment)
     except BaseException as exc:
         sys.stderr.write(f"cml: sandbox command failed: {exc}\n")
         connection.close()
@@ -70,12 +88,34 @@ def _argv(args: argparse.Namespace) -> list[str]:
     return values
 
 
-def _stop(process: BaseProcess) -> None:
+def _environment(names: tuple[str, ...], cwd: str) -> dict[str, str]:
+    """Build the minimal child environment with explicit pass-through names."""
+    env = {"PATH": "/usr/bin:/bin", "HOME": cwd, "LANG": "C.UTF-8"}
+    for name in names:
+        if not _SAFE_ENV.fullmatch(name) or name.startswith(_DENIED_ENV) or name in env:
+            raise CmlError("CML-CFG-002", f"environment variable cannot be passed: {name}")
+        if name in os.environ:
+            env[name] = os.environ[name]
+    return env
+
+
+def _stop(process: BaseProcess, pgid: int | None) -> None:
     """Stop the child with SIGTERM, escalating to SIGKILL."""
     from ...runtime.supervisor import _terminate
 
-    _terminate(process, signal.SIGTERM)
+    if pgid is not None and process.is_alive():
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(pgid, signal.SIGTERM)
+    else:
+        _terminate(process, signal.SIGTERM)
     process.join(0.5)
+    if process.is_alive():
+        if pgid is not None:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(pgid, signal.SIGKILL)
+        else:
+            _terminate(process, signal.SIGKILL)
+        process.join(0.5)
     if process.is_alive():
         _terminate(process, signal.SIGKILL)
         process.join(0.5)
@@ -94,6 +134,12 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     if executable is None:
         style.console(stderr=True).print(style.error(f"command not found: {argv[0]}"))
         return 2
+    timeout = getattr(args, "timeout", None)
+    if timeout is not None and timeout <= 0:
+        raise CmlError("CML-CFG-002", "sandbox timeout must be positive")
+    environment = _environment(
+        (*context.config.sandbox.env_passthrough, *getattr(args, "env", [])), str(cwd)
+    )
     policy = CapabilitySet.from_mapping(
         {
             "fs_read": [str(cwd), *args.read],
@@ -104,10 +150,12 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     )
     limits = context.config.limits
     parent, child = _CONTEXT.Pipe(duplex=True)
+    pid_parent, pid_child = _CONTEXT.Pipe(duplex=False)
     process = _CONTEXT.Process(
         target=_external_child,
         args=(
             child,
+            pid_child,
             argv,
             policy,
             {
@@ -117,15 +165,22 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
                 "max_spawned_jobs": limits.max_spawned_jobs,
             },
             str(cwd),
+            executable,
             (executable,),
             strict_sandbox(args, context.config),
+            environment,
         ),
     )
-    timeout_s = limits.max_wall_ms / 1000
+    timeout_s = limits.max_wall_ms / 1000 if timeout is None else timeout
     deadline = time.monotonic() + timeout_s
     timed_out = False
+    pgid: int | None = None
     process.start()
+    pgid = process.pid
     child.close()
+    pid_child.close()
+    if pid_parent.poll(max(0.01, min(0.2, timeout_s))):
+        pgid = pid_parent.recv()
     try:
         status_received = False
         while not status_received and process.is_alive() and time.monotonic() < deadline:
@@ -141,12 +196,13 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         if process.is_alive() and time.monotonic() >= deadline:
             timed_out = True
         if timed_out:
-            _stop(process)
+            _stop(process, pgid)
             sys.stderr.write(f"cml: sandbox timed out after {timeout_s:g}s\n")
             return EXIT_LIMIT
         process.join(0)
         return int(process.exitcode or 0)
     finally:
         parent.close()
+        pid_parent.close()
         if process.is_alive():
-            _stop(process)
+            _stop(process, pgid)

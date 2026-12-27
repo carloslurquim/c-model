@@ -27,6 +27,8 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
             "CM-E708",
             "only .py scripts are supported; legacy CM was archived outside public releases",
         )
+    if not path.is_file():
+        raise CmError("CM-E501", f"script not found: {path}")
     data = path.read_bytes()
     if len(data) > 512 * 1024:
         raise CmError("CM-E604", "script exceeds 512 KiB")

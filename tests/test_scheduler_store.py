@@ -30,7 +30,8 @@ from cmodel.config import (
 )
 from cmodel.errors import CmError
 from cmodel.paths import resolve_paths
-from cmodel.runtime.scheduler import Schedule, Scheduler, jitter_for
+from cmodel.runtime.schedule import Schedule, jitter_for
+from cmodel.runtime.scheduler import Scheduler
 from cmodel.runtime.store import Store
 from cmodel.runtime.tasks import TaskService
 
@@ -140,7 +141,9 @@ def test_cron_leap_day_and_interval_limits(tmp_path: Path, monkeypatch: pytest.M
     leap = Schedule.parse('cron("0 8 29 2 *")').next_after(1_735_689_600, jitter_s=0)
     assert datetime.fromtimestamp(leap, tz=UTC).date() == datetime(2028, 2, 29, tzinfo=UTC).date()
     assert datetime.fromtimestamp(leap, tz=UTC).hour == 8
-    assert Schedule.parse('every("10s")').next_after(1000, jitter_s=0) == 1060
+    with pytest.raises(CmError) as short:
+        Schedule.parse('every("10s")')
+    assert short.value.code == "CM-E201"
 
     previous = os.environ.get("TZ")
     monkeypatch.setenv("TZ", "America/New_York")
@@ -392,5 +395,7 @@ def test_schedule_and_tasks_commands(
     assert added.returncode == 0, added.stderr
     listed = run_cml(config_path, env, "schedule", "list", timeout=15)
     assert "cli" in listed.stdout
-    tasks = run_cml(config_path, env, "tasks", "list", "--json", timeout=15)
-    assert json.loads(tasks.stdout)["data"]
+    definitions = run_cml(config_path, env, "tasks", "definitions", "--json", timeout=15)
+    assert json.loads(definitions.stdout)["data"]
+    runs = run_cml(config_path, env, "tasks", "list", "--json", timeout=15)
+    assert json.loads(runs.stdout)["data"] == []

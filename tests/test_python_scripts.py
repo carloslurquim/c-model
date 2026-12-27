@@ -35,6 +35,39 @@ def test_python_runs_top_to_bottom_and_main(
     assert result.stdout == "top\nmain\n"
 
 
+def test_python_minimal_import_and_errors(
+    env: dict[str, str], config_path: Path, tmp_path: Path
+) -> None:
+    minimal = tmp_path / "minimal.py"
+    minimal.write_text('print("C-Model runner works")\n', encoding="utf-8")
+    result = run_cml(config_path, env, "run", str(minimal))
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == "C-Model runner works\n"
+
+    imported = tmp_path / "imported.py"
+    imported.write_text("import cmodel\nprint('import ok')\n", encoding="utf-8")
+    imported_result = run_cml(config_path, env, "run", str(imported))
+    assert imported_result.returncode == 0, imported_result.stderr
+    assert imported_result.stdout == "import ok\n"
+
+    syntax = tmp_path / "syntax.py"
+    syntax.write_text("def broken(:\n", encoding="utf-8")
+    syntax_result = run_cml(config_path, env, "run", str(syntax))
+    assert syntax_result.returncode == 4
+    assert "CM-E501" in syntax_result.stderr
+
+    missing = tmp_path / "missing.py"
+    missing_result = run_cml(config_path, env, "run", str(missing))
+    assert missing_result.returncode == 4
+    assert "CM-E501" in missing_result.stderr
+
+    failure = tmp_path / "failure.py"
+    failure.write_text('raise RuntimeError("boom")\n', encoding="utf-8")
+    failure_result = run_cml(config_path, env, "run", str(failure))
+    assert failure_result.returncode == 4
+    assert "CM-E504" in failure_result.stderr
+
+
 def test_runner_requires_cap_and_denies_imports(
     env: dict[str, str], config_path: Path, tmp_path: Path
 ) -> None:

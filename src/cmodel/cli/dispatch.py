@@ -14,6 +14,7 @@ from ..errors import EXIT_CODES, EXIT_INTERRUPTED, EXIT_USAGE, CmlError
 from ..logging import configure_logging, log_event
 from ..paths import ensure_dirs
 from . import style
+from .output import emit_json, json_error
 
 _COMMANDS = {
     "ask": "ask",
@@ -61,6 +62,8 @@ def _debug(args: Namespace) -> bool:
 
 def dispatch(args: Namespace) -> int:
     """Dispatch to a command module with an explicit runtime context."""
+    style.configure(args)
+    as_json = bool(getattr(args, "json", False))
     if args.command == "version":
         from .commands.version import run as version_run
 
@@ -99,6 +102,11 @@ def dispatch(args: Namespace) -> int:
         sys.stderr.write("\n")
         return EXIT_INTERRUPTED
     except CmlError as exc:
+        if as_json:
+            emit_json(
+                str(args.command or "cml"), error=json_error(exc.code, exc.message, note=exc.note)
+            )
+            return _exit_code(exc)
         if _debug(args):
             traceback.print_exc(file=sys.stderr)
         style.print_error(exc.code, exc.message)
@@ -106,6 +114,9 @@ def dispatch(args: Namespace) -> int:
             style.console(stderr=True).print(style.dim(f"note: {exc.note}"))
         return _exit_code(exc)
     except Exception as exc:
+        if as_json:
+            emit_json(str(args.command or "cml"), error=json_error("CML-EX-001", str(exc)))
+            return EXIT_CODES["CML-EX-001"]
         if _debug(args):
             traceback.print_exc(file=sys.stderr)
         style.print_error("CML-EX-001", str(exc))

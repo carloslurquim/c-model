@@ -67,6 +67,7 @@ class SandboxConfig:
 
     strict: bool = False
     landlock: str = "auto"
+    env_passthrough: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +170,10 @@ def _validate(section: str, key: str, value: Any, expected: type) -> Any:
         valid = isinstance(value, (int, float)) and not isinstance(value, bool)
     elif expected is str:
         valid = isinstance(value, str)
+    elif expected is tuple:
+        valid = isinstance(value, (list, tuple)) and all(
+            isinstance(item, str) for item in value
+        )
     else:
         valid = False
     if not valid:
@@ -178,6 +183,8 @@ def _validate(section: str, key: str, value: Any, expected: type) -> Any:
             key=f"{section}.{key}",
             accepted=_accepted(section, key, expected),
         )
+    if expected is tuple:
+        return tuple(value)
     value = float(value) if expected is float else value
     if (section, key) in _RANGES:
         low, high = _RANGES[(section, key)]
@@ -217,6 +224,8 @@ def _coerce_env(raw: str, expected: type, full_key: str) -> Any:
             return int(raw)
         if expected is float:
             return float(raw)
+        if expected is tuple:
+            return tuple(item.strip() for item in raw.split(",") if item.strip())
     except ValueError as exc:
         raise ConfigError(
             "CML-CFG-002",
@@ -231,6 +240,8 @@ def _toml_value(value: Any) -> str:
     """Render a scalar as TOML."""
     if isinstance(value, bool):
         return "true" if value else "false"
+    if isinstance(value, tuple):
+        return "[" + ", ".join(_toml_value(item) for item in value) + "]"
     if isinstance(value, str):
         return json.dumps(value, ensure_ascii=False)
     return repr(value)

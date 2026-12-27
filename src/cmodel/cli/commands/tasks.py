@@ -20,6 +20,7 @@ from ...runtime.scheduler import Scheduler
 from ...runtime.store import Store
 from ...runtime.tasks import TaskService
 from .. import style
+from ..output import emit_json
 
 
 def _service(store: Store, context: RuntimeContext) -> TaskService:
@@ -41,17 +42,17 @@ def _tasks(args: argparse.Namespace, context: RuntimeContext, store: Store) -> i
     """Handle `cml tasks`."""
     service = _service(store, context)
     action = getattr(args, "action", None) or "list"
-    if action == "list":
-        rows = [asdict(row) for row in service.list_tasks()]
-        if getattr(args, "json", False):
-            _json_output(
-                {"ok": True, "command": "tasks", "data": rows, "error": None, "metrics": {}}
-            )
+    as_json = bool(getattr(args, "json", False))
+    if action in {"list", "definitions"}:
+        if action == "definitions":
+            rows = [asdict(row) for row in service.list_tasks()]
+        else:
+            rows = store.query("SELECT * FROM runs ORDER BY started_at DESC, id")
+        if as_json:
+            emit_json("tasks", data=rows)
         else:
             for row in rows:
-                style.console().print(
-                    style.info(f"{row['name']}\t{row['schedule']}\t{row['enabled']}")
-                )
+                style.console().print(style.info(json.dumps(row, separators=(",", ":"))))
         return 0
     if action in {"show", "logs", "cancel", "retry"}:
         identifier = str(args.id)
@@ -60,6 +61,8 @@ def _tasks(args: argparse.Namespace, context: RuntimeContext, store: Store) -> i
         elif action == "logs":
             rows = store.query("SELECT * FROM events WHERE run_id = ?", (identifier,))
         elif action == "cancel":
+            if not store.query("SELECT 1 FROM runs WHERE id = ?", (identifier,)):
+                raise CmError("CM-E501", f"unknown run: {identifier}")
             store.finish_run(identifier, "canceled", int(time.time()), error_code="canceled")
             rows = store.query("SELECT * FROM runs WHERE id = ?", (identifier,))
         else:
@@ -69,10 +72,10 @@ def _tasks(args: argparse.Namespace, context: RuntimeContext, store: Store) -> i
             rows = original
             run_id = service.run(str(original[0]["task_name"]))
             rows = store.query("SELECT * FROM runs WHERE id = ?", (run_id,))
-        if getattr(args, "json", False):
-            _json_output(
-                {"ok": True, "command": "tasks", "data": rows, "error": None, "metrics": {}}
-            )
+        if not rows:
+            raise CmError("CM-E501", f"unknown run: {identifier}")
+        if as_json:
+            emit_json("tasks", data=rows)
         else:
             for row in rows:
                 print(json.dumps(row, separators=(",", ":")))
@@ -86,8 +89,13 @@ def _schedule(args: argparse.Namespace, context: RuntimeContext, store: Store) -
     action = getattr(args, "action", None) or "list"
     if action == "list":
         rows = [asdict(row) for row in service.list_tasks()]
-        for row in rows:
-            print(f"{row['name']}\t{row['schedule']}\t{row['enabled']}")
+        if getattr(args, "json", False):
+            emit_json("schedule", data=rows)
+        else:
+            for row in rows:
+                style.console().print(
+                    style.info(f"{row['name']}\t{row['schedule']}\t{row['enabled']}")
+                )
         return 0
     if action == "add":
         path = Path(args.path)
@@ -97,6 +105,9 @@ def _schedule(args: argparse.Namespace, context: RuntimeContext, store: Store) -
                 "scheduled units must be .py; legacy CM was archived outside public releases",
             )
         schedule = f'every("{args.every}")' if args.every else f'cron("{args.cron}")'
+        from ...runtime.schedule import Schedule
+
+        Schedule.parse(schedule)
         name = path.stem
         service.register(name, path, schedule, CapabilitySet())
         style.print_ok(f"registered: {name}")
@@ -110,7 +121,7 @@ def _schedule(args: argparse.Namespace, context: RuntimeContext, store: Store) -
         )
         if not changed:
             raise CmError("CM-E501", f"unknown task: {name}")
-        print(f"{action}: {name}")
+        style.print_ok(f"{action}: {name}")
         return 0
     raise CmError("CM-E501", f"unknown schedule action: {action}")
 

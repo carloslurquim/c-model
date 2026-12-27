@@ -74,7 +74,7 @@ def main() -> int:
         )
     )
     _, spawn_ms = perf_gate.measure_spawn()
-    metrics.append(metric("spawn", 80.0, spawn_ms))
+    metrics.append(metric("spawn", perf_gate.SPAWN_BUDGET_MS, spawn_ms))
     metrics.append(metric("source compile", 5.0, perf_gate.measure_parse()))
     metrics.append(
         metric(

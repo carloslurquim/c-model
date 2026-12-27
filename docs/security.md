@@ -9,6 +9,11 @@ unreviewed Python files in a spawned child; it must not be treated as equivalent
 
 Python runner scripts execute in
 spawned children with a minimal environment, rlimits, and audit records.
+Each child enters a private user and PID namespace before Landlock, seccomp,
+and rlimits are applied. `RLIMIT_NPROC` is therefore scoped to sandbox
+descendants instead of the shared desktop UID. When namespaces are
+unavailable, strict execution fails with CM-E709 and non-strict `cml sandbox`
+reports `RLIMIT_NPROC: unavailable (shared uid)` rather than claiming a limit.
 Before execution, a static AST manifest collects literal `@cap` declarations;
 Landlock receives their union. Nested scopes intersect with the parent and
 cannot broaden it. Dynamic decorator values are rejected.
@@ -34,6 +39,11 @@ CM-E704.
 The explicit `cml sandbox` command retains strictness precedence: CLI flag,
 environment, TOML, then default. Python runner and scheduled Python units
 always require active enforcement.
+The sandbox command starts children with `PATH=/usr/bin:/bin`, `HOME` set to
+the working directory, and `LANG=C.UTF-8`. Additional variables require
+`--env NAME` or `[sandbox] env_passthrough`; `LD_*`, `PYTHON*`, `CML_*`, and
+`CMODEL_*` are never passed through. `/proc` is outside the permitted roots,
+so `/proc/self/status` is intentionally unreadable in the sandbox.
 Capability denials fail with CM-E401 through CM-E407 and
 are never reported as sandbox errors.
 

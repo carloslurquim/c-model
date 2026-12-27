@@ -11,9 +11,11 @@ commands:
   ask          ask a model one question; example: cml ask "hello"
   chat         interactive terminal chat; example: cml chat
   run          run a Python script in a sandbox; example: cml run task.py
+  repl         (archived) legacy REPL is unavailable
   tasks        task and run management; example: cml tasks list
   schedule     schedule management; example: cml schedule list
   daemon       run scheduler and supervisor; example: cml daemon
+  service      (experimental, gated) manage the user systemd unit
   models       list installed models; example: cml models
   pull         download a model; example: cml pull qwen3:1.7b
   model        model registry operations; example: cml model list
@@ -43,6 +45,18 @@ def main(argv: list[str] | None = None) -> int:
     if "--version" in args:
         from .version import fast_runtime_version
 
+        if "--json" in args:
+            import json
+
+            sys.stdout.write(
+                json.dumps(
+                    {"ok": True, "command": "version", "data": {"version": fast_runtime_version()},
+                     "error": None, "metrics": {}},
+                    separators=(",", ":"),
+                )
+                + "\n"
+            )
+            return 0
         dash = "-" if _ascii_requested() else "\u2014"
         sys.stdout.write(
             f"cml {fast_runtime_version()} (C-Model) {dash} MIT {dash} Carlos Lurqui\n"

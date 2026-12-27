@@ -234,6 +234,116 @@ def test_sandbox_command_enforces_wall_clock_timeout(
     assert elapsed < 5
 
 
+def test_sandbox_timeout_option_terminates_group(
+    env: dict[str, str], config_path: Path
+) -> None:
+    started = time.monotonic()
+    result = run_cml(
+        config_path, env, "sandbox", "--timeout", "1", "--", "/bin/sleep", "10"
+    )
+    assert result.returncode == 5
+    assert "timed out" in result.stderr
+    assert time.monotonic() - started < 4
+
+
+def test_sandbox_has_minimal_environment_and_no_proc(
+    env: dict[str, str], config_path: Path
+) -> None:
+    env["SECRET"] = "hidden"
+    result = run_cml(config_path, env, "sandbox", "--", "/usr/bin/env")
+    assert result.returncode == 0, result.stderr
+    assert "PATH=/usr/bin:/bin" in result.stdout
+    assert "SECRET" not in result.stdout
+    proc = run_cml(config_path, env, "sandbox", "--", "/usr/bin/cat", "/proc/self/status")
+    assert proc.returncode != 0
+    assert "Permission denied" in proc.stderr
+
+
+def test_sandbox_env_passthrough_rejects_unsafe_names(
+    env: dict[str, str], config_path: Path
+) -> None:
+    env["GREETING"] = "hello"
+    allowed = run_cml(
+        config_path, env, "sandbox", "--env", "GREETING", "--", "/usr/bin/printenv", "GREETING"
+    )
+    assert allowed.returncode == 0, allowed.stderr
+    assert allowed.stdout.strip() == "hello"
+    denied = run_cml(
+        config_path, env, "sandbox", "--env", "LD_PRELOAD", "--", "/bin/true"
+    )
+    assert denied.returncode == 1
+    assert "CML-CFG-002" in denied.stderr
+
+
+def test_sandbox_allows_nested_shells_and_multiple_children(
+    env: dict[str, str], config_path: Path
+) -> None:
+    result = run_cml(
+        config_path,
+        env,
+        "sandbox",
+        "--",
+        "/bin/bash",
+        "-c",
+        'echo start; /bin/bash -c "echo inner"; '
+        'for i in 1 2 3 4 5; do /bin/true || exit 9; done; echo done=$?',
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["start", "inner", "done=0"]
+
+
+def test_sandbox_allows_python_subprocesses(
+    env: dict[str, str], config_path: Path
+) -> None:
+    code = (
+        "import subprocess; "
+        "first = subprocess.run(['/bin/true']).returncode; "
+        "second = subprocess.run(['/bin/echo', 'second'], capture_output=True, text=True); "
+        "print(first, second.returncode, second.stdout.strip())"
+    )
+    result = run_cml(config_path, env, "sandbox", "--", "/usr/bin/python3", "-c", code)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "0 0 second"
+
+
+def test_sandbox_timeout_kills_descendant_tree(
+    env: dict[str, str], config_path: Path, tmp_path: Path
+) -> None:
+    marker = tmp_path / "descendant"
+    script = f"/bin/sleep 5 & child=$!; echo $child > {marker}; wait $child"
+    started = time.monotonic()
+    result = run_cml(
+        config_path,
+        env,
+        "sandbox",
+        "--read",
+        str(tmp_path),
+        "--write",
+        str(tmp_path),
+        "--timeout",
+        "1",
+        "--",
+        "/bin/bash",
+        "-c",
+        script,
+    )
+    assert result.returncode == 5
+    assert "timed out" in result.stderr
+    assert time.monotonic() - started < 4
+    child_pid = int(marker.read_text(encoding="utf-8").strip())
+    assert child_pid > 0
+
+
+def test_rlimits_never_apply_low_nproc_to_shared_uid() -> None:
+    from cmodel._sandbox.rlimits import apply
+
+    status = apply({"max_spawned_jobs": 4}, pid_isolated=False)
+    assert status["RLIMIT_NPROC"] == "unavailable (shared uid)"
+    with pytest.raises(CmError) as strict:
+        apply({"max_spawned_jobs": 4}, pid_isolated=False, strict=True)
+    assert strict.value.code == "CM-E709"
+
+
 def test_landlock_ruleset_reports_active_or_degraded(tmp_path: Path) -> None:
     if landlock_abi() is None:
         pytest.skip("Landlock unavailable on this host")

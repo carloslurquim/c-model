@@ -5,7 +5,9 @@ mode. Registered units are Python files; legacy `.cm` units are unsupported.
 
 `schedule add FILE.py --every 1m` or `schedule add FILE.py --cron "0 8 * * *"`
 registers a Python script unit.
-`schedule list` shows registered tasks. `tasks list` shows runs.
+`schedule list` and `tasks definitions` show registered task definitions.
+`tasks list` shows execution runs. Intervals shorter than 60 seconds are
+rejected with CM-E201; legacy short intervals are preserved but never fired.
 `daemon` runs due tasks in the foreground. The `service` commands are
 experimental; set `[experiments] jobs = true` to generate, install, enable,
 start, or uninstall a user systemd unit for the daemon. Installation writes

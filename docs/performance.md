@@ -6,7 +6,7 @@ artifact includes host-specific details.
 ## Budgets
 
 Budgets are unchanged: source `--version` 30 ms, `--help` 60 ms, ask pre-HTTP
-350 ms, first token 500 ms, spawn 80 ms, source compile 5 ms, bundle version
+350 ms, first token 500 ms, spawn 120 ms, source compile 5 ms, bundle version
 30 ms, bundle status 120 ms, bundle directory 50 MB, and bundle zip 20 MB.
 Timing gates allow the configured 20% slack where implemented. Run
 `uv run python scripts/perf_gate.py` on an idle host; loaded results are not

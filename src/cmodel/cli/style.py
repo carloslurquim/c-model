@@ -20,6 +20,7 @@ from rich.text import Text
 _SPINNER_DELAY_S = 0.2
 _PROGRESS_INTERVAL_S = 0.1
 _STREAM_INTERVAL_MS = 33
+_OPTIONS: dict[str, bool] = {}
 
 __all__ = [
     "ACCENT",
@@ -62,13 +63,38 @@ def console(*, stderr: bool = False) -> Console:
     """Return a console configured for the active stream."""
     stream = sys.stderr if stderr else sys.stdout
     isatty = stream.isatty()
-    no_color = bool(os.environ.get("NO_COLOR")) or not isatty
+    no_color = (
+        bool(os.environ.get("NO_COLOR"))
+        or os.environ.get("TERM") == "dumb"
+        or _OPTIONS.get("no_color", False)
+        or _OPTIONS.get("plain", False)
+        or not isatty
+    )
     return Console(
         file=stream,
         force_terminal=isatty and not no_color,
         no_color=no_color,
         highlight=False,
     )
+
+
+def configure(args: object) -> None:
+    """Apply global output flags for the current process."""
+    _OPTIONS.clear()
+    _OPTIONS.update(
+        {
+            "no_color": bool(getattr(args, "no_color", False)),
+            "plain": bool(getattr(args, "plain", False)),
+            "quiet": bool(getattr(args, "quiet", False)),
+            "verbose": bool(getattr(args, "verbose", False)),
+            "debug": bool(getattr(args, "debug", False)),
+        }
+    )
+
+
+def quiet() -> bool:
+    """Return True when nonessential output is suppressed."""
+    return _OPTIONS.get("quiet", False)
 
 
 def ok(value: object) -> Text:
@@ -117,17 +143,20 @@ def print_error(code: str, message: object) -> None:
 
 def print_ok(message: object) -> None:
     """Print one success line to stdout."""
-    console().print(ok(message))
+    if not quiet():
+        console().print(ok(f"[OK] {message}"))
 
 
 def print_info(message: object) -> None:
     """Print one secondary line to stdout."""
-    console().print(info(message))
+    if not quiet():
+        console().print(info(f"[INFO] {message}"))
 
 
 def print_warn(message: object) -> None:
     """Print one warning line to stdout."""
-    console().print(warn(message))
+    if not quiet():
+        console().print(warn(f"[WARN] {message}"))
 
 
 def animation_enabled() -> bool:

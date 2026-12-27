@@ -15,6 +15,7 @@ from .._sandbox.policy import CapabilitySet
 from ..config import Config
 from ..errors import CmError
 from .protocol import ScriptRequest
+from .schedule import Schedule
 from .store import Store
 from .supervisor import Supervisor
 
@@ -90,6 +91,15 @@ class TaskService:
             raise CmError("CM-E501", f"task disabled: {name}")
         run_id = uuid.uuid4().hex
         now = int(self.clock())
+        try:
+            Schedule.parse(str(row["schedule"]))
+        except CmError:
+            self.store.finish_run(run_id, "error", now, error_code="CM-E201")
+            self.store.add_event(run_id, "error", {"code": "CM-E201"})
+            self.store.execute(
+                "UPDATE tasks SET last_run_at = ? WHERE name = ?", (now, name)
+            )
+            return run_id
         if not self.store.claim_run(
             run_id, name, str(row["script_hash"]), now, worker_pid=os.getpid()
         ):
@@ -104,6 +114,9 @@ class TaskService:
         if stored is None:
             self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E501")
             self.store.add_event(run_id, "error", {"code": "CM-E501"})
+            self.store.execute(
+                "UPDATE tasks SET last_run_at = ? WHERE name = ?", (int(self.clock()), name)
+            )
             return run_id
         if not stored.is_absolute():
             stored = (self.script_dir / stored).resolve()
@@ -114,6 +127,9 @@ class TaskService:
         if path is None or not path.is_absolute() or path != stored or not path.is_file():
             self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E501")
             self.store.add_event(run_id, "error", {"code": "CM-E501"})
+            self.store.execute(
+                "UPDATE tasks SET last_run_at = ? WHERE name = ?", (int(self.clock()), name)
+            )
             return run_id
         self.scripts[script_hash] = path
         try:
@@ -121,6 +137,9 @@ class TaskService:
             if hashlib.sha256(data).hexdigest() != script_hash:
                 self.store.finish_run(run_id, "error", int(self.clock()), error_code="CM-E705")
                 self.store.add_event(run_id, "error", {"code": "CM-E705"})
+                self.store.execute(
+                    "UPDATE tasks SET last_run_at = ? WHERE name = ?", (int(self.clock()), name)
+                )
                 return run_id
             request = ScriptRequest(
                 id=run_id,

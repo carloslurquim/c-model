@@ -159,19 +159,24 @@ def _worker_main(connection: Any) -> None:
         from .._sandbox.rlimits import apply as apply_rlimits
         from .protocol import ScriptRequest
 
-        sandbox_linux.set_no_new_privs()
         try:
             request = ScriptRequest.from_object(incoming.get("request"))
         except (KeyError, TypeError, ValueError):
             _send(connection, "Error", code="CM-E703", message="invalid request")
             return
+        sandbox_status: dict[str, Any] = {}
+        sandbox_status.update(
+            sandbox_linux.enter_pid_namespace(strict=request.strict_sandbox)
+        )
+        sandbox_linux.set_no_new_privs()
         limits = {
             "max_memory_mb": request.limits.max_memory_mb,
             "max_wall_ms": request.limits.max_wall_ms,
             "max_output_bytes": request.limits.max_output_bytes,
             "max_spawned_jobs": request.limits.max_spawned_jobs,
         }
-        sandbox_status = apply_landlock(
+        sandbox_status.update(
+            apply_landlock(
             request.policy,
             script_dir=Path(request.script_dir),
             cwd=Path(request.cwd),
@@ -179,8 +184,12 @@ def _worker_main(connection: Any) -> None:
             mode=request.landlock_mode,
             extra_exec=tuple(Path(item) for item in request.extra_exec),
             state_db=Path(request.state_db) if request.state_db else None,
+            )
         )
-        sandbox_status.update(apply_rlimits(limits))
+        isolated = sandbox_status.get("pid_namespace") == "active"
+        sandbox_status.update(
+            apply_rlimits(limits, pid_isolated=isolated, strict=request.strict_sandbox)
+        )
         _send(connection, "Caps", status=sandbox_status)
         from .executor import execute
 

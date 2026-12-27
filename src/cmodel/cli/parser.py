@@ -19,6 +19,17 @@ class _Parser(argparse.ArgumentParser):
         self.exit(1, f"{self.prog}: error: {message}\n")
 
 
+def _common(subparser: argparse.ArgumentParser) -> argparse.ArgumentParser:
+    """Allow global output flags after a command as well as before it."""
+    subparser.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+    subparser.add_argument("--no-color", action="store_true", default=argparse.SUPPRESS)
+    subparser.add_argument("--plain", action="store_true", default=argparse.SUPPRESS)
+    subparser.add_argument("--quiet", action="store_true", default=argparse.SUPPRESS)
+    subparser.add_argument("--verbose", action="store_true", default=argparse.SUPPRESS)
+    subparser.add_argument("--debug", action="store_true", default=argparse.SUPPRESS)
+    return subparser
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the complete command parser using only argparse."""
     parser = _Parser(prog="cml", description="C-Model command-line interface", add_help=False)
@@ -38,7 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", metavar="COMMAND")
 
-    ask = subparsers.add_parser("ask", help='ask a model one question; example: cml ask "hello"')
+    ask = _common(
+        subparsers.add_parser("ask", help='ask a model one question; example: cml ask "hello"')
+    )
     ask.add_argument("prompt")
     ask.add_argument("--model")
     ask.add_argument("--system")
@@ -46,138 +59,173 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--think", action=argparse.BooleanOptionalAction, default=None)
     ask.add_argument("--stream", action=argparse.BooleanOptionalAction, default=None)
     ask.add_argument("--json-schema", metavar="FILE")
-    ask.add_argument("--quiet", action="store_true", default=argparse.SUPPRESS)
 
-    chat = subparsers.add_parser("chat", help="interactive terminal chat; example: cml chat")
+    chat = _common(
+        subparsers.add_parser("chat", help="interactive terminal chat; example: cml chat")
+    )
     chat.add_argument("--model")
 
-    run = subparsers.add_parser(
-        "run", help="run a Python script in a sandbox; example: cml run task.py"
+    run = _common(
+        subparsers.add_parser(
+            "run", help="run a Python script in a sandbox; example: cml run task.py"
+        )
     )
     run.add_argument("path")
     run.add_argument("--arg", action="append", default=[], metavar="K=V")
     run.add_argument("--strict-sandbox", action="store_true", default=argparse.SUPPRESS)
     run.add_argument("--timeout", type=float)
-    run.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
 
-    subparsers.add_parser("repl")
+    _common(subparsers.add_parser("repl", help="(archived) legacy REPL is unavailable"))
 
-    tasks = subparsers.add_parser("tasks", help="task and run management; example: cml tasks list")
+    tasks = _common(
+        subparsers.add_parser(
+            "tasks", help="task and run management; example: cml tasks list"
+        )
+    )
     task_actions = tasks.add_subparsers(dest="action")
-    task_list = task_actions.add_parser("list")
-    task_list.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+    _common(task_actions.add_parser("list", help="list execution runs"))
+    _common(task_actions.add_parser("definitions", help="list scheduled task definitions"))
     for action in ("show", "logs", "cancel", "retry"):
-        child = task_actions.add_parser(action)
+        child = _common(task_actions.add_parser(action))
         child.add_argument("id")
 
-    schedule = subparsers.add_parser(
-        "schedule", help="schedule management; example: cml schedule list"
+    schedule = _common(
+        subparsers.add_parser(
+            "schedule", help="schedule management; example: cml schedule list"
+        )
     )
     schedule_actions = schedule.add_subparsers(dest="action")
-    schedule_actions.add_parser("list")
-    add = schedule_actions.add_parser("add")
+    _common(schedule_actions.add_parser("list"))
+    add = _common(schedule_actions.add_parser("add"))
     add.add_argument("path")
     schedule_group = add.add_mutually_exclusive_group(required=True)
     schedule_group.add_argument("--every")
     schedule_group.add_argument("--cron")
     for action in ("remove", "enable", "disable"):
-        child = schedule_actions.add_parser(action)
+        child = _common(schedule_actions.add_parser(action))
         child.add_argument("name")
 
-    daemon = subparsers.add_parser(
-        "daemon", help="run scheduler and supervisor; example: cml daemon"
+    daemon = _common(
+        subparsers.add_parser(
+            "daemon", help="run scheduler and supervisor; example: cml daemon"
+        )
     )
     daemon.add_argument("--detach", action="store_true")
 
-    service = subparsers.add_parser("service")
+    service = _common(
+        subparsers.add_parser(
+            "service", help="(experimental, gated) manage the user systemd unit"
+        )
+    )
     service_actions = service.add_subparsers(dest="action")
-    service_actions.add_parser("generate")
-    service_actions.add_parser("install")
-    service_actions.add_parser("enable")
-    service_actions.add_parser("start")
-    service_actions.add_parser("uninstall")
+    for action in ("generate", "install", "enable", "start", "uninstall"):
+        _common(service_actions.add_parser(action))
 
-    models = subparsers.add_parser("models", help="list installed models; example: cml models")
-    pull = subparsers.add_parser("pull", help="download a model; example: cml pull qwen3:1.7b")
+    models = _common(
+        subparsers.add_parser("models", help="list installed models; example: cml models")
+    )
+    pull = _common(
+        subparsers.add_parser("pull", help="download a model; example: cml pull qwen3:1.7b")
+    )
     pull.add_argument("model")
-    model = subparsers.add_parser(
-        "model", help="model registry operations; example: cml model list"
+    model = _common(
+        subparsers.add_parser(
+            "model", help="model registry operations; example: cml model list"
+        )
     )
     model_actions = model.add_subparsers(dest="action")
-    show = model_actions.add_parser("show")
+    show = _common(model_actions.add_parser("show"))
     show.add_argument("name")
     for action in ("list", "ps"):
-        model_actions.add_parser(action)
-    copy_model = model_actions.add_parser("copy")
+        _common(model_actions.add_parser(action))
+    copy_model = _common(model_actions.add_parser("copy"))
     copy_model.add_argument("source")
     copy_model.add_argument("destination")
     registry_actions = models.add_subparsers(dest="action")
-    registry_actions.add_parser("list")
-    registry_show = registry_actions.add_parser("show")
+    _common(registry_actions.add_parser("list"))
+    registry_show = _common(registry_actions.add_parser("show"))
     registry_show.add_argument("name")
-    registry_rm = registry_actions.add_parser("rm")
+    registry_rm = _common(registry_actions.add_parser("rm"))
     registry_rm.add_argument("name")
-    registry_actions.add_parser("ps")
-    registry_copy = registry_actions.add_parser("copy")
+    _common(registry_actions.add_parser("ps"))
+    registry_copy = _common(registry_actions.add_parser("copy"))
     registry_copy.add_argument("source")
     registry_copy.add_argument("destination")
-    rm = subparsers.add_parser("rm", help="delete a model; example: cml rm old-model")
+    rm = _common(subparsers.add_parser("rm", help="delete a model; example: cml rm old-model"))
     rm.add_argument("model")
-    subparsers.add_parser("ps", help="list loaded models; example: cml ps")
+    _common(subparsers.add_parser("ps", help="list loaded models; example: cml ps"))
 
-    browser = subparsers.add_parser(
-        "browser", help="(experimental) browser detection; example: cml browser status"
+    browser = _common(
+        subparsers.add_parser(
+            "browser", help="(experimental) browser detection; example: cml browser status"
+        )
     )
     browser_actions = browser.add_subparsers(dest="action")
-    browser_actions.add_parser("install")
-    browser_actions.add_parser("status")
-    open_browser = browser_actions.add_parser("open")
+    _common(browser_actions.add_parser("install"))
+    _common(browser_actions.add_parser("status"))
+    open_browser = _common(browser_actions.add_parser("open"))
     open_browser.add_argument("url")
-    screenshot = browser_actions.add_parser("screenshot")
+    screenshot = _common(browser_actions.add_parser("screenshot"))
     screenshot.add_argument("url")
     screenshot.add_argument("path")
 
-    sandbox = subparsers.add_parser(
-        "sandbox", help="run a command under policy; example: cml sandbox -- ls"
+    sandbox = _common(
+        subparsers.add_parser(
+            "sandbox", help="run a command under policy; example: cml sandbox -- ls"
+        )
     )
     sandbox.add_argument("--read", action="append", default=[], metavar="DIR")
     sandbox.add_argument("--write", action="append", default=[], metavar="DIR")
     sandbox.add_argument("--net", action="store_true")
     sandbox.add_argument("--exec", action="store_true")
+    sandbox.add_argument(
+        "--timeout", type=float, help="timeout in seconds; exit status 5 on expiry"
+    )
+    sandbox.add_argument("--env", action="append", default=[], metavar="NAME")
     sandbox.add_argument("argv", nargs=argparse.REMAINDER)
 
-    experiments = subparsers.add_parser(
-        "experiments", help="feature flags; example: cml experiments list"
+    experiments = _common(
+        subparsers.add_parser(
+            "experiments", help="feature flags; example: cml experiments list"
+        )
     )
     experiment_actions = experiments.add_subparsers(dest="action")
-    experiment_actions.add_parser("list")
+    _common(experiment_actions.add_parser("list"))
+    _common(experiment_actions.add_parser("show", help="show effective feature flags"))
     for action in ("enable", "disable"):
-        child = experiment_actions.add_parser(action)
+        child = _common(experiment_actions.add_parser(action))
         child.add_argument("name")
 
-    serve = subparsers.add_parser("serve", help="(experimental) loopback API; example: cml serve")
+    serve = _common(
+        subparsers.add_parser("serve", help="(experimental) loopback API; example: cml serve")
+    )
     serve.add_argument("--port", type=int)
     serve.add_argument("--socket", metavar="PATH")
 
-    doctor = subparsers.add_parser(
-        "doctor", help="show environment diagnostics; example: cml doctor"
+    doctor = _common(
+        subparsers.add_parser(
+            "doctor", help="show environment diagnostics; example: cml doctor"
+        )
     )
     doctor.add_argument("--perf", action="store_true")
-    doctor.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
 
-    config = subparsers.add_parser(
-        "config", help="show or edit configuration; example: cml config show"
+    config = _common(
+        subparsers.add_parser(
+            "config", help="show or edit configuration; example: cml config show"
+        )
     )
     config_actions = config.add_subparsers(dest="action")
-    config_actions.add_parser("path")
-    config_actions.add_parser("show")
-    config_actions.add_parser("edit")
+    _common(config_actions.add_parser("path"))
+    _common(config_actions.add_parser("show"))
+    _common(config_actions.add_parser("edit"))
 
-    subparsers.add_parser("status", help="show system metrics; example: cml status")
-    subparsers.add_parser("temp", help="show CPU temperature; example: cml temp")
-    version = subparsers.add_parser(
-        "version",
-        help="print CLI version; example: cml version --check-github",
+    _common(subparsers.add_parser("status", help="show system metrics; example: cml status"))
+    _common(subparsers.add_parser("temp", help="show CPU temperature; example: cml temp"))
+    version = _common(
+        subparsers.add_parser(
+            "version",
+            help="print CLI version; example: cml version --check-github",
+        )
     )
     version.add_argument(
         "--check-github", action="store_true", help="check the latest GitHub release"
