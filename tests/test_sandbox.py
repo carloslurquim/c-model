@@ -44,6 +44,11 @@ def _claim_once(path: Path, run_id: str, start: Any, results: Any) -> None:
     store.close()
 
 
+def _require_active_landlock() -> None:
+    if probe_rules()["status"] != "active":
+        pytest.skip("Landlock is not active on this host")
+
+
 def request(
     tmp_path: Path,
     operation: str,
@@ -255,8 +260,7 @@ def test_sandbox_has_minimal_environment_and_no_proc(
     assert result.returncode == 0, result.stderr
     assert "PATH=/usr/bin:/bin" in result.stdout
     assert "SECRET" not in result.stdout
-    if probe_rules()["status"] != "active":
-        pytest.skip("Landlock is not active on this host")
+    _require_active_landlock()
     proc = run_cml(config_path, env, "sandbox", "--", "/usr/bin/cat", "/proc/self/status")
     assert proc.returncode != 0
     assert "Permission denied" in proc.stderr
@@ -281,6 +285,7 @@ def test_sandbox_env_passthrough_rejects_unsafe_names(
 def test_sandbox_allows_nested_shells_and_multiple_children(
     env: dict[str, str], config_path: Path
 ) -> None:
+    _require_active_landlock()
     result = run_cml(
         config_path,
         env,
@@ -298,6 +303,7 @@ def test_sandbox_allows_nested_shells_and_multiple_children(
 def test_sandbox_allows_python_subprocesses(
     env: dict[str, str], config_path: Path
 ) -> None:
+    _require_active_landlock()
     code = (
         "import subprocess; "
         "first = subprocess.run(['/bin/true']).returncode; "
@@ -312,6 +318,7 @@ def test_sandbox_allows_python_subprocesses(
 def test_sandbox_timeout_kills_descendant_tree(
     env: dict[str, str], config_path: Path, tmp_path: Path
 ) -> None:
+    _require_active_landlock()
     marker = tmp_path / "descendant"
     script = f"/bin/sleep 5 & child=$!; echo $child > {marker}; wait $child"
     started = time.monotonic()
