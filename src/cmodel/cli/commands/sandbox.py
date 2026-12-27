@@ -122,8 +122,8 @@ def _stop(process: BaseProcess, pgid: int | None) -> None:
 
 
 def _reported_pid(
-    pid_parent: Connection, fallback: int, status_parent: Connection, deadline: float
-) -> int:
+    pid_parent: Connection, fallback: int | None, status_parent: Connection, deadline: float
+) -> int | None:
     """Read the namespace child PID before the status pipe can win the race."""
     while time.monotonic() < deadline:
         if pid_parent.poll(0.01):

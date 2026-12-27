@@ -8,6 +8,7 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Fix the sandbox timeout PID handoff type check and raise the `RLIMIT_NPROC` floor for shared runner process counts.
 - Validate release versions before using them in installer paths.
 - Build the bundle from the locked dependency set.
 - Scope `RLIMIT_NPROC` to a private PID/user namespace; strict mode fails closed when unavailable.

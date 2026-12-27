@@ -34,7 +34,7 @@ def apply(
         if strict:
             raise CmError("CM-E709", "process limits require a private PID namespace")
         return status
-    nproc = max(2, int(limits.get("max_spawned_jobs", 4)) + 2)
+    nproc = max(128, int(limits.get("max_spawned_jobs", 4)) + 2)
     try:
         resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))
     except (OSError, ValueError) as exc:
