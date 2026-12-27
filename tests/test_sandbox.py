@@ -24,6 +24,7 @@ from cmodel._sandbox.policy import (
     authorize_net,
 )
 from cmodel._sandbox.seccomp import available as seccomp_available
+from cmodel.cli.commands.sandbox import _reported_pid
 from cmodel.config import LimitsConfig
 from cmodel.errors import CmError
 from cmodel.runtime.executor import execute
@@ -254,6 +255,8 @@ def test_sandbox_has_minimal_environment_and_no_proc(
     assert result.returncode == 0, result.stderr
     assert "PATH=/usr/bin:/bin" in result.stdout
     assert "SECRET" not in result.stdout
+    if probe_rules()["status"] != "active":
+        pytest.skip("Landlock is not active on this host")
     proc = run_cml(config_path, env, "sandbox", "--", "/usr/bin/cat", "/proc/self/status")
     assert proc.returncode != 0
     assert "Permission denied" in proc.stderr
@@ -342,6 +345,31 @@ def test_rlimits_never_apply_low_nproc_to_shared_uid() -> None:
     with pytest.raises(CmError) as strict:
         apply({"max_spawned_jobs": 4}, pid_isolated=False, strict=True)
     assert strict.value.code == "CM-E709"
+
+
+def test_reported_pid_falls_back_when_namespace_is_unavailable() -> None:
+    def eof() -> None:
+        raise EOFError
+
+    pid_parent = SimpleNamespace(poll=lambda _: True, recv=eof)
+    status_parent = SimpleNamespace(poll=lambda _: False)
+    assert _reported_pid(pid_parent, 123, status_parent, 1.0) == 123
+
+
+def test_rlimits_keep_address_space_floor(monkeypatch: pytest.MonkeyPatch) -> None:
+    import resource
+
+    from cmodel._sandbox import rlimits
+
+    applied: list[tuple[int, tuple[int, int]]] = []
+    monkeypatch.setattr(
+        resource, "setrlimit", lambda key, value: applied.append((key, value))
+    )
+    rlimits.apply({"max_memory_mb": 256}, pid_isolated=False)
+    assert any(
+        key == resource.RLIMIT_AS and value[0] >= 1024 * 1024 * 1024
+        for key, value in applied
+    )
 
 
 def test_landlock_ruleset_reports_active_or_degraded(tmp_path: Path) -> None:

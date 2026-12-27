@@ -10,6 +10,7 @@ from typing import Any
 from ..errors import CmError
 
 _MB = 1024 * 1024
+_MIN_ADDRESS_SPACE_MB = 1024
 
 
 def apply(
@@ -18,7 +19,7 @@ def apply(
     """Apply rlimits in the child; RLIMIT_CPU is not a wall-clock timeout."""
     status: dict[str, str] = {}
     values: dict[int, int] = {
-        resource.RLIMIT_AS: int(limits.get("max_memory_mb", 256)) * _MB,
+        resource.RLIMIT_AS: max(_MIN_ADDRESS_SPACE_MB, int(limits.get("max_memory_mb", 256))) * _MB,
         resource.RLIMIT_CPU: math.ceil(float(limits.get("max_wall_ms", 60_000)) / 1000) + 1,
         resource.RLIMIT_FSIZE: int(limits.get("max_output_bytes", 1_048_576)),
         resource.RLIMIT_NOFILE: 64,

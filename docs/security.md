@@ -42,8 +42,8 @@ always require active enforcement.
 The sandbox command starts children with `PATH=/usr/bin:/bin`, `HOME` set to
 the working directory, and `LANG=C.UTF-8`. Additional variables require
 `--env NAME` or `[sandbox] env_passthrough`; `LD_*`, `PYTHON*`, `CML_*`, and
-`CMODEL_*` are never passed through. `/proc` is outside the permitted roots,
-so `/proc/self/status` is intentionally unreadable in the sandbox.
+`CMODEL_*` are never passed through. With active Landlock, `/proc` is outside
+the permitted roots, so `/proc/self/status` is intentionally unreadable.
 Capability denials fail with CM-E401 through CM-E407 and
 are never reported as sandbox errors.
 

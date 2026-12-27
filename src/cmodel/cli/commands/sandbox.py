@@ -127,7 +127,10 @@ def _reported_pid(
     """Read the namespace child PID before the status pipe can win the race."""
     while time.monotonic() < deadline:
         if pid_parent.poll(0.01):
-            return int(pid_parent.recv())
+            try:
+                return int(pid_parent.recv())
+            except (EOFError, OSError):
+                return fallback
         if status_parent.poll(0):
             break
     return fallback

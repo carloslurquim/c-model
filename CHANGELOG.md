@@ -8,6 +8,7 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Handle unavailable namespaces without EOF errors and keep a safe address-space floor for Python subprocesses.
 - Fix the sandbox timeout PID handoff type check and raise the `RLIMIT_NPROC` floor for shared runner process counts.
 - Validate release versions before using them in installer paths.
 - Build the bundle from the locked dependency set.
