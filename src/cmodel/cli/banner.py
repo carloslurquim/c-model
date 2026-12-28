@@ -28,7 +28,8 @@ def print_banner(stream: TextIO | None = None) -> bool:
     width = shutil.get_terminal_size((80, 24)).columns
     lines = text.splitlines()
     compact = encoding != "utf8" or width < max((len(line) for line in lines), default=0)
-    rendered = lines[-1].strip() if compact and lines else text.rstrip("\n")
+    content = [line.strip() for line in lines if line.strip()]
+    rendered = content[-1] if compact and content else text.rstrip("\n")
     try:
         output.write(rendered + "\n")
     except (OSError, UnicodeError):

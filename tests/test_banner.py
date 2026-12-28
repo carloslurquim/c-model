@@ -29,6 +29,22 @@ def test_banner_compacts_on_narrow_terminals(
     assert len(output.strip().splitlines()) == 1
 
 
+def test_banner_compact_ignores_trailing_blank_lines(
+    monkeypatch: pytest.MonkeyPatch, capsys: object, tmp_path: object
+) -> None:
+    path = tmp_path / "banner.txt"
+    path.write_text(
+        "wide " * 20 + "\nC      MODEL  | by      Carlos Lurqui\n\n   \n", encoding="utf-8"
+    )
+    monkeypatch.setattr(banner, "BANNER_PATH", path)
+    monkeypatch.setattr(
+        banner.shutil, "get_terminal_size", lambda default: os.terminal_size((40, 24))
+    )
+    assert banner.print_banner() is True
+    output = capsys.readouterr().out
+    assert output.strip() == "C      MODEL  | by      Carlos Lurqui"
+
+
 def test_banner_has_no_ansi_sequences(capsys: object) -> None:
     assert banner.print_banner() is True
     assert "\x1b[" not in capsys.readouterr().out

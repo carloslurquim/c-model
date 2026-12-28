@@ -42,7 +42,7 @@ runner mode applies kernel restrictions to untrusted scripts.
 > On Linux x86_64, install the current release with the verified installer:
 >
 > ```sh
-> curl -fsSL https://github.com/carloslurquim/c-model/releases/download/v0.3.2/install.sh | sh
+> curl -fsSL https://github.com/carloslurquim/c-model/releases/latest/download/install.sh | sh
 > ```
 
 Download the Linux CLI from [GitHub Releases][release]:
@@ -167,7 +167,3 @@ Pull requests use the [Code review bot][review].
 ## License
 
 Released under the [MIT License][license] by [Carlos Lurqui][author].
-
-<!-- <div align="center">
-  <img src="https://github.com/user-attachments/assets/cc62abce-47e4-4137-9519-32c87159cf61">
-</div> -->

@@ -4,12 +4,22 @@ The format is based on Keep a Changelog
 (https://keepachangelog.com/en/1.1.0/) and this project adheres
 to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.3] - 2026-12-28
 
 ### Fixed
 
 - Accept release checksum files that include a `dist/` path prefix.
 - Publish `install.sh` as a release asset for direct installation.
+- Reject empty, short, malformed, foreign-owned, or symlinked API token files and refuse invalid bearer headers.
+- Normalize `v`-prefixed installer versions and require values for all installer options.
+- Reject non-HTTP URL schemes under the network capability and compact banner without trailing blank lines.
+- Detect bearer tokens and private keys in the code review bot.
+- Split release build and publication permissions and publish checksums as release assets.
+
+### Documentation
+
+- Correct checksum guarantees, remove obsolete README markup, add `CONTRIBUTING.md`, and complete package metadata.
+- Duplicate `Unreleased` sections are consolidated.
 
 ## [0.3.2] - 2026-12-27
 
@@ -40,8 +50,6 @@ Relax requires-python to >=3.12; no 3.13/3.14 features are required
 
 - Postpone annotations that reference type-only imports so the package imports on Python 3.12.
 - Allow Landlock sandboxes to read system shared libraries when the interpreter runtime roots exclude `/usr`.
-
-## [Unreleased]
 
 ### Added
 
@@ -265,6 +273,7 @@ Initial public release.
 - Record degraded Landlock enforcement in audit events.
 
 [Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.3.2...HEAD
+[0.3.3]: https://github.com/carloslurquim/c-model/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/carloslurquim/c-model/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/carloslurquim/c-model/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/carloslurquim/c-model/compare/v0.2.3...v0.3.0

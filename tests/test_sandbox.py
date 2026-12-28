@@ -97,6 +97,7 @@ def test_no_new_privs_failure_is_fatal(monkeypatch: pytest.MonkeyPatch) -> None:
     assert raised.value.code == "CM-E704"
 
 
+@pytest.mark.kernel
 @pytest.mark.skipif(not seccomp_available(), reason="libseccomp unavailable")
 def test_active_seccomp_filter_blocks_ptrace() -> None:
     code = (
@@ -150,6 +151,24 @@ def test_network_access_requires_an_allowlisted_host(tmp_path: Path) -> None:
     )
     assert denied.error is not None
     assert denied.error["code"] == "CM-E402"
+
+
+def test_net_capability_rejects_non_http_schemes(tmp_path: Path) -> None:
+    from cmodel import net
+    from cmodel.capabilities import cap
+
+    policy = CapabilitySet.from_mapping({"net": True})
+    with pytest.raises(CmError) as raised:
+        authorize_net(policy, "file:///etc/passwd")
+    assert raised.value.code == "CM-E402"
+
+    @cap(net=True)
+    def read_file() -> str:
+        return net.get("file:///etc/passwd")
+
+    with pytest.raises(CmError) as denied:
+        read_file()
+    assert denied.value.code == "CM-E402"
 
 
 def test_step_limit_ends_execution(tmp_path: Path) -> None:
@@ -252,6 +271,7 @@ def test_sandbox_timeout_option_terminates_group(
     assert time.monotonic() - started < 4
 
 
+@pytest.mark.kernel
 def test_sandbox_has_minimal_environment_and_no_proc(
     env: dict[str, str], config_path: Path
 ) -> None:
@@ -282,6 +302,7 @@ def test_sandbox_env_passthrough_rejects_unsafe_names(
     assert "CML-CFG-002" in denied.stderr
 
 
+@pytest.mark.kernel
 def test_sandbox_allows_nested_shells_and_multiple_children(
     env: dict[str, str], config_path: Path
 ) -> None:
@@ -300,6 +321,7 @@ def test_sandbox_allows_nested_shells_and_multiple_children(
     assert result.stdout.splitlines() == ["start", "inner", "done=0"]
 
 
+@pytest.mark.kernel
 def test_sandbox_allows_python_subprocesses(
     env: dict[str, str], config_path: Path
 ) -> None:
@@ -315,6 +337,7 @@ def test_sandbox_allows_python_subprocesses(
     assert result.stdout.strip() == "0 0 second"
 
 
+@pytest.mark.kernel
 def test_sandbox_timeout_kills_descendant_tree(
     env: dict[str, str], config_path: Path, tmp_path: Path
 ) -> None:
@@ -383,6 +406,7 @@ def test_rlimits_keep_address_space_floor(monkeypatch: pytest.MonkeyPatch) -> No
     )
 
 
+@pytest.mark.kernel
 def test_landlock_ruleset_reports_active_or_degraded(tmp_path: Path) -> None:
     if landlock_abi() is None:
         pytest.skip("Landlock unavailable on this host")
@@ -405,6 +429,7 @@ def test_landlock_add_rule_uses_zero_flags(monkeypatch: pytest.MonkeyPatch, tmp_
     assert calls == [(landlock._ADD_RULE, (7, landlock._PATH_BENEATH, calls[0][1][2], 0))]
 
 
+@pytest.mark.kernel
 def test_real_landlock_denies_outside_read(tmp_path: Path) -> None:
     from cmodel._sandbox.landlock import probe_rules
 
@@ -433,6 +458,7 @@ def test_real_landlock_denies_outside_read(tmp_path: Path) -> None:
     assert result.stdout.strip() == "denied"
 
 
+@pytest.mark.kernel
 @pytest.mark.skipif(sys.platform != "linux", reason="Landlock is Linux-only")
 def test_active_landlock_denies_native_open_bypasses(tmp_path: Path) -> None:
     import platform

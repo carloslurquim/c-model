@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Install C-Model from a signed GitHub release archive.
+# Install C-Model from a checksum-verified GitHub release archive.
 
 set -eu
 
@@ -52,10 +52,10 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
         --yes) YES=1 ;;
         --no-path) NO_PATH=1 ;;
-        --prefix) PREFIX=$2; shift ;;
-        --version) VERSION=$2; shift ;;
-        --release-url) RELEASE_URL=$2; shift ;;
-        --shell) SHELL_NAME=$2; shift ;;
+        --version) [ "$#" -ge 2 ] || fail "--version requires a value"; VERSION=$2; shift ;;
+        --prefix) [ "$#" -ge 2 ] || fail "--prefix requires a value"; PREFIX=$2; shift ;;
+        --release-url) [ "$#" -ge 2 ] || fail "--release-url requires a value"; RELEASE_URL=$2; shift ;;
+        --shell) [ "$#" -ge 2 ] || fail "--shell requires a value"; SHELL_NAME=$2; shift ;;
         -h|--help) usage; exit 0 ;;
         *) fail "unknown option: $1" ;;
     esac
@@ -102,7 +102,10 @@ else
     base="https://github.com/${REPO}/releases/download/v${VERSION}"
 fi
 case "$VERSION" in
-    ''|*[!A-Za-z0-9._-]*) fail "invalid release version: $VERSION" ;;
+    v*) VERSION=${VERSION#v} ;;
+esac
+case "$VERSION" in
+    ''|v*|*[!A-Za-z0-9._-]*) fail "invalid release version: $VERSION" ;;
 esac
 
 archive="cml-linux-x86_64-${VERSION}.zip"

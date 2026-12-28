@@ -209,7 +209,10 @@ def authorize_fs_write(policy: CapabilitySet, path: str, base: Path) -> Path:
 
 def authorize_net(policy: CapabilitySet, url: str) -> str:
     """Return the requested host or raise CM-E402 before any request."""
-    host = (urlsplit(url).hostname or "").lower()
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme.lower() not in {"http", "https"} or not host:
+        raise CmError("CM-E402", f"net access denied for '{host or url}'")
     if policy.net is False:
         raise CmError("CM-E402", f"net access denied for '{host or url}'")
     if isinstance(policy.net, tuple):

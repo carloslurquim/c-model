@@ -27,7 +27,9 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy --strict
       - run: uv run python scripts/check_release_consistency.py
-      - run: uv run pytest -q -ra --cov=cmodel --cov-report=term-missing:skip-covered -k "not bundle"
+      - run: uv run pytest -q -ra -rs --cov=cmodel --cov-report=term-missing:skip-covered -k "not bundle"
+      - name: Kernel isolation checks (skips are reported, not validation)
+        run: uv run pytest -q -ra -rs -m kernel tests/test_sandbox.py
       - name: Lint workflows and shell scripts
         run: |
           set -euo pipefail

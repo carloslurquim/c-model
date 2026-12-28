@@ -142,6 +142,33 @@ def test_installer_help_and_unsupported_platform(tmp_path: Path) -> None:
     assert "unsupported platform" in result.stderr
 
 
+def test_installer_accepts_v_prefixed_version(tmp_path: Path) -> None:
+    base, server = _fixture(tmp_path)
+    try:
+        result = _install(
+            tmp_path,
+            "--release-url",
+            base,
+            "--version",
+            "v0.3.2",
+            "--prefix",
+            str(tmp_path / "prefix"),
+            "--no-path",
+        )
+        assert result.returncode == 0, result.stderr
+        assert "Release selected: v0.3.2" in result.stdout
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_installer_rejects_invalid_versions(tmp_path: Path) -> None:
+    for version in ("vv0.3.2", "../0.3.2", "v"):
+        result = _install(tmp_path, "--version", version, "--no-path")
+        assert result.returncode != 0
+        assert "invalid release version" in result.stderr
+
+
 def test_release_workflow_publishes_installer() -> None:
     workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "install.sh" in workflow.split("gh release create", 1)[1]

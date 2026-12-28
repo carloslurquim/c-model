@@ -33,6 +33,18 @@ pattern = "(?i)\\b(?:api[_-]?key|secret|password|token)\\s*[:=]\\s*[\"'][^\"']{1
 message = "Do not commit credentials; load them from configuration or secrets."
 
 [[rules]]
+id = "bearer-token"
+severity = "high"
+pattern = '(?i)\bauthorization\s*[:=]\s*bearer\s+[A-Za-z0-9._~+/=-]{16,}'
+message = "Do not commit bearer credentials; load them from configuration or secrets."
+
+[[rules]]
+id = "private-key"
+severity = "high"
+pattern = '-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----'
+message = "Do not commit private keys; load them from secure storage."
+
+[[rules]]
 id = "destructive-shell"
 severity = "high"
 pattern = '\brm\s+-rf\s+/(?:\s|$)'

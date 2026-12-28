@@ -5,7 +5,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -15,6 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -54,6 +56,30 @@ jobs:
             flag
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md
+      - name: Asset checksums
+        run: sha256sum dist/cml-linux-x86_64-*.zip dist/cml-metrics-*.svg > dist/SHA256SUMS
+      - name: Upload release assets
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: release-assets-${{ github.sha }}
+          path: |
+            dist/cml-linux-x86_64-*.zip
+            dist/cml-metrics-*.svg
+            dist/SHA256SUMS
+            install.sh
+            release-notes.md
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-assets-${{ github.sha }}
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -61,12 +87,7 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             dist/cml-linux-x86_64-*.zip \
             dist/cml-metrics-*.svg \
+            dist/SHA256SUMS \
             install.sh \
             --title "${GITHUB_REF_NAME}" \
             --notes-file release-notes.md
-      - name: Asset checksums
-        run: sha256sum dist/cml-linux-x86_64-*.zip dist/cml-metrics-*.svg > dist/SHA256SUMS
-      - name: Upload checksums
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${GITHUB_REF_NAME}" dist/SHA256SUMS

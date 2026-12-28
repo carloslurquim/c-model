@@ -67,6 +67,10 @@ transaction, so two schedulers cannot both execute the same task.
 
 ## Seccomp
 
+Release `SHA256SUMS` files verify artifact integrity against the published
+checksum. A checksum is not a signature or proof of publisher authenticity.
+Download installers and checksums from the official HTTPS release page.
+
 Seccomp is optional. When libseccomp is missing, the audit event records
 `seccomp: unavailable` and does not claim enforcement. When active, the filter
 is installed before the script runs.

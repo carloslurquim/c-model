@@ -4,12 +4,23 @@ build-backend = "hatchling.build"
 
 [project]
 name = "cmodel-kit"
-version = "0.3.2"
+version = "0.3.3"
 description = "C-Model: a self-contained Linux CLI runtime"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [{ name = "Carlos Lurqui", url = "https://github.com/carloslurquim" }]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Utilities",
+]
 dependencies = [
     "ollama>=0.6,<1",
     "psutil>=7,<8",
@@ -18,6 +29,11 @@ dependencies = [
 ]
 
 [project.urls]
+Homepage = "https://github.com/carloslurquim/c-model"
+Repository = "https://github.com/carloslurquim/c-model"
+Issues = "https://github.com/carloslurquim/c-model/issues"
+Changelog = "https://github.com/carloslurquim/c-model/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/carloslurquim/c-model/tree/main/docs"
 PyPI = "https://pypi.org/project/cmodel-kit/"
 
 [dependency-groups]
@@ -43,6 +59,7 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["kernel: requires real Linux kernel isolation (Landlock, seccomp, namespaces)"]
 
 [tool.ruff]
 line-length = 100
