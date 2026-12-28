@@ -41,6 +41,7 @@ jobs:
       - run: shellcheck scripts/*.sh
       - run: shellcheck install.sh
       - run: uv run pytest -q tests/test_installer.py
+      - run: uv run pytest -q tests/test_publish_pypi.py
       - run: ./scripts/build.sh
       - run: uv build --wheel
       - run: uv run python scripts/perf_gate.py --allow-loaded

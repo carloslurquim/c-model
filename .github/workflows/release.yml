@@ -33,6 +33,7 @@ jobs:
       - run: uv run pytest -q -ra --cov=cmodel --cov-report=term-missing:skip-covered -k "not bundle"
       - run: ./scripts/build.sh
       - run: uv build --wheel
+      - run: uv build --sdist
       - run: uv run python scripts/perf_gate.py --allow-loaded
       - run: uv run pytest -q -ra -k bundle
       - name: Scrubbed minimal loop
@@ -57,7 +58,13 @@ jobs:
           ' CHANGELOG.md > release-notes.md
           test -s release-notes.md
       - name: Asset checksums
-        run: sha256sum dist/cml-linux-x86_64-*.zip dist/cml-metrics-*.svg > dist/SHA256SUMS
+        run: >-
+          sha256sum
+          dist/cml-linux-x86_64-*.zip
+          dist/cml-metrics-*.svg
+          dist/cmodel_kit-*.tar.gz
+          dist/cmodel_kit-*.whl
+          > dist/SHA256SUMS
       - name: Upload release assets
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
@@ -80,15 +87,20 @@ jobs:
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: release-assets-${{ github.sha }}
-      - name: Create release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            dist/cml-linux-x86_64-*.zip \
-            dist/cml-metrics-*.svg \
-            dist/SHA256SUMS \
-            install.sh \
-            --title "${GITHUB_REF_NAME}" \
-            --notes-file release-notes.md
+          set -eu
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+              --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
+            gh release upload "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+              dist/cml-linux-x86_64-*.zip dist/cml-metrics-*.svg dist/SHA256SUMS \
+              dist/cmodel_kit-*.tar.gz dist/cmodel_kit-*.whl install.sh --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+              dist/cml-linux-x86_64-*.zip dist/cml-metrics-*.svg dist/SHA256SUMS \
+              dist/cmodel_kit-*.tar.gz dist/cmodel_kit-*.whl install.sh \
+              --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
+          fi
