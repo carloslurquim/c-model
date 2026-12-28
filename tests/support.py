@@ -173,17 +173,13 @@ def doctor_context(config_path: Path) -> object:
 
 def doctor_lines(monkeypatch: object, config_path: Path) -> str:
     """Capture doctor text output for one probe result."""
-    from rich.console import Console
-
     import cmodel.cli.commands.doctor as doctor
     from cmodel.cli import style
 
     monkeypatch.setattr(doctor, "_fetch_json", lambda url, timeout=2.0: None)
     monkeypatch.setattr(doctor, "landlock_abi", lambda: 10)
     buffer = io.StringIO()
-    monkeypatch.setattr(
-        style, "console", lambda **kwargs: Console(file=buffer, force_terminal=False, no_color=True)
-    )
+    monkeypatch.setattr(style, "_stream", lambda stderr=False: buffer)
     context = doctor_context(config_path)
     with contextlib.suppress(Exception):
         doctor.run(context.args, context)

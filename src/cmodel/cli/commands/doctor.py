@@ -14,6 +14,7 @@ from ..._sandbox.linux import landlock_abi
 from ...app import RuntimeContext
 from ...errors import LLM_EXIT_CODES
 from .. import style
+from ..output import emit_json
 
 
 def _fetch_json(url: str, timeout: float = 2.0) -> dict[str, object] | None:
@@ -89,20 +90,8 @@ def run(args: Namespace, context: RuntimeContext) -> int:
         }
         data["instructions"] = instructions
     if getattr(args, "json", False):
-        print(
-            json.dumps(
-                {
-                    "ok": reachable,
-                    "command": "doctor",
-                    "data": data,
-                    "error": error,
-                    "metrics": {},
-                }
-            )
-        )
+        emit_json("doctor", data=data, error=error)
         return 0 if reachable else LLM_EXIT_CODES["CML-LLM-001"]
-    console = style.console()
-    console.print(style.accent("cml doctor"))
     keys = (
         "version",
         "python",
@@ -119,18 +108,19 @@ def run(args: Namespace, context: RuntimeContext) -> int:
         "landlock_rules",
         "kernel",
     )
+    styles: dict[str, str] = {}
     for key in keys:
         value = str(data[key])
         if key.startswith("landlock") and ("degraded" in value or "unavailable" in value):
-            console.print(f"{key}: ", style.warn(value), sep="")
+            styles[key] = style.WARN
         elif key in {"ollama_reachable", "default_model_present"} and data[key] is False:
-            console.print(f"{key}: ", style.error(value), sep="")
-        else:
-            console.print(f"{key}: ", style.info(value), sep="")
+            styles[key] = style.ERROR
+    style.print_heading("cml doctor")
+    style.print_kv([(key, str(data[key])) for key in keys], styles=styles)
     if not reachable:
-        console.print("instructions: ", style.warn(instructions), sep="")
-    console.print("sandbox: ", style.warn(sandbox_summary), sep="")
-    console.print("note: ", style.dim("bundle budget checks are recorded in STATUS.md"), sep="")
+        style.print_info(f"instructions: {instructions}")
+    style.print_info(f"sandbox: {sandbox_summary}")
+    style.print_info("note: bundle budget checks are recorded in STATUS.md")
     if perf:
-        console.print("perf: ", style.info(perf["budget_gate"]), sep="")
+        style.print_info(f"perf: {perf['budget_gate']}")
     return 0

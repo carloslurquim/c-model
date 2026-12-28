@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import logging
 import sys
 from pathlib import Path
@@ -16,6 +15,7 @@ from ...logging import log_event
 from ...runtime.protocol import Message, ScriptRequest, ScriptResult
 from ...runtime.supervisor import Supervisor
 from .. import style
+from ..output import emit_json
 
 
 def run(args: argparse.Namespace, context: RuntimeContext) -> int:
@@ -72,11 +72,7 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
         style.print_error(error["code"], error["message"])
         return CM_EXIT_CODES.get(error["code"], 4)
     if getattr(args, "json", False):
-        print(
-            json.dumps(
-                {"ok": True, "command": "run", "data": {}, "error": None, "metrics": result.metrics}
-            )
-        )
+        emit_json("run", data={}, metrics=result.metrics)
     return 0
 
 

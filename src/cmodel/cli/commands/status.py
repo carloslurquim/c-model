@@ -19,11 +19,11 @@ def run(args: Namespace) -> int:
             data[key] = None if raw == "n/a" else float(raw.rstrip("%"))
         emit_json("status", data=data)
         return 0
+    pairs: list[tuple[str, str]] = []
+    styles: dict[str, str] = {}
     for line in lines:
         key, raw = line.split(": ", 1)
-        missing = raw == "n/a"
-        value = 0.0 if missing else float(raw.rstrip("%"))
-        text = f"{key}: {raw}"
-        color = style.DIM if missing else style.metric_color(value)
-        style.console().print(style.Text(text, style=color))
+        pairs.append((key, raw))
+        styles[key] = style.DIM if raw == "n/a" else style.metric_color(float(raw.rstrip("%")))
+    style.print_kv(pairs, styles=styles)
     return 0

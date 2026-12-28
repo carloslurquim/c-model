@@ -13,6 +13,7 @@ from ..app import RuntimeContext, build_context
 from ..errors import EXIT_CODES, EXIT_INTERRUPTED, EXIT_USAGE, CmlError
 from ..logging import configure_logging, log_event
 from ..paths import ensure_dirs
+from ..version import fast_runtime_version
 from . import style
 from .output import emit_json, json_error
 
@@ -80,6 +81,9 @@ def dispatch(args: Namespace) -> int:
         temp_args.json = getattr(args, "json", False)
         return doctor.run(temp_args, build_context(args, os.environ))
     if not args.command:
+        if as_json:
+            emit_json("cml", data={"version": fast_runtime_version()})
+            return 0
         from .commands.welcome import run as welcome_run
 
         return welcome_run(args)

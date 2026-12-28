@@ -31,6 +31,12 @@ def print_banner(stream: TextIO | None = None) -> bool:
     content = [line.strip() for line in lines if line.strip()]
     rendered = content[-1] if compact and content else text.rstrip("\n")
     try:
+        if output is sys.stdout:
+            from . import style
+
+            if style.color_enabled():
+                style.console().print(rendered, style=style.PRIMARY)
+                return True
         output.write(rendered + "\n")
     except (OSError, UnicodeError):
         return False

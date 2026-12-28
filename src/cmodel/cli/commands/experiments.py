@@ -48,19 +48,16 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
             for name, description in EXPERIMENTS.items()
         ]
         headers = ["NAME", "RISK", "STATE", "DESCRIPTION"]
-        style.console().print(style.info(style.plain_table(headers, rows)))
+        style.print_table(headers, rows)
         return 0
     if action == "show":
-        values = {
-            name: getattr(context.config.experiments, name) for name in EXPERIMENTS
-        }
+        values = {name: getattr(context.config.experiments, name) for name in EXPERIMENTS}
         if getattr(args, "json", False):
             from ..output import emit_json
 
             emit_json("experiments", data=values)
         else:
-            for name, value in values.items():
-                style.console().print(style.info(f"{name}: {'on' if value else 'off'}"))
+            style.print_kv([(name, "on" if value else "off") for name, value in values.items()])
         return 0
     name = str(args.name)
     if name not in EXPERIMENTS:
