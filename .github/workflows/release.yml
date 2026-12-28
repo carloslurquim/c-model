@@ -72,6 +72,8 @@ jobs:
           path: |
             dist/cml-linux-x86_64-*.zip
             dist/cml-metrics-*.svg
+            dist/cmodel_kit-*.tar.gz
+            dist/cmodel_kit-*.whl
             dist/SHA256SUMS
             install.sh
             release-notes.md

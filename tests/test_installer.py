@@ -172,3 +172,10 @@ def test_installer_rejects_invalid_versions(tmp_path: Path) -> None:
 def test_release_workflow_publishes_installer() -> None:
     workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "install.sh" in workflow.split("gh release create", 1)[1]
+
+
+def test_release_workflow_uploads_package_distributions() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    upload = workflow.split("Upload release assets", 1)[1].split("Download release assets", 1)[0]
+    assert "dist/cmodel_kit-*.tar.gz" in upload
+    assert "dist/cmodel_kit-*.whl" in upload

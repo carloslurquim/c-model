@@ -17,7 +17,7 @@ def _regular(value: str) -> bool:
 
 
 def _usable(value: str) -> bool:
-    return bool(value) and not any(character.isspace() for character in value)
+    return bool(value) and value.isascii() and value.isprintable()
 
 
 def ensure_token(path: Path) -> str:

@@ -54,3 +54,5 @@ def test_authorized_fails_closed_for_invalid_tokens() -> None:
     assert authorized("Bearer ", "A" * 43) is False
     assert authorized("Bearer " + "A" * 43, "") is False
     assert authorized("Bearer " + "A" * 43, "token with spaces") is False
+    assert authorized("Bearer café", "café") is False
+    assert authorized("Bearer a\x00b", "a\x00b") is False
