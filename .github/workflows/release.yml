@@ -85,6 +85,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
             dist/cml-linux-x86_64-*.zip \
             dist/cml-metrics-*.svg \
             dist/SHA256SUMS \

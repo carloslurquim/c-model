@@ -8,6 +8,7 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Pass `--repo` in the release workflow so publication works without a checkout.
 - Accept release checksum files that include a `dist/` path prefix.
 - Publish `install.sh` as a release asset for direct installation.
 - Reject empty, short, malformed, foreign-owned, or symlinked API token files and refuse invalid bearer headers.
