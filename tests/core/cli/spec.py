@@ -149,7 +149,8 @@ def test_no_args_prints_welcome_without_tui() -> None:
     assert result.returncode == 0
     assert "cml " in result.stdout
     assert "Carlos Lurqui" in result.stdout
-    assert "status: cpu " in result.stdout
+    assert "C-Model" in result.stdout
+    assert "status: cpu " not in result.stdout
     for command in (
         "cml --version",
         "cml --help",
@@ -164,6 +165,36 @@ def test_no_args_prints_welcome_without_tui() -> None:
     assert "\x1b[" not in result.stdout
 
 
+def test_welcome_is_bare_json_clean_and_metric_free(tmp_path: Path) -> None:
+    welcome = run_cli(env=bare_env(tmp_path / "welcome-home"))
+    assert welcome.returncode == 0
+    assert "status: cpu " not in welcome.stdout
+    assert welcome.stderr == ""
+    as_json = run_cli("--json", env=bare_env(tmp_path / "welcome-json-home"))
+    assert as_json.returncode == 0
+    assert as_json.stderr == ""
+    payload = json.loads(as_json.stdout)
+    assert payload["command"] == "cml"
+    assert payload["data"]["version"]
+
+
+def test_no_color_dumb_plain_and_ascii_have_no_ansi(tmp_path: Path) -> None:
+    base = bare_env(tmp_path / "terminal-home")
+    for extra in (
+        {"NO_COLOR": "1"},
+        {"TERM": "dumb"},
+        {"CML_ASCII": "1"},
+    ):
+        result = run_cli("status", env={**base, **extra})
+        assert result.returncode == 0
+        assert "\x1b[" not in result.stdout + result.stderr
+    plain = run_cli("--plain", "doctor", env=base)
+    assert plain.returncode == 0
+    assert "\x1b[" not in plain.stdout + plain.stderr
+    ascii_welcome = run_cli(env={**base, "CML_ASCII": "1"})
+    assert "✓" not in ascii_welcome.stdout
+
+
 def test_style_helpers_and_streams(monkeypatch: object, capsys: object) -> None:
 
     monkeypatch.setenv("NO_COLOR", "1")
@@ -172,9 +203,16 @@ def test_style_helpers_and_streams(monkeypatch: object, capsys: object) -> None:
     style.print_ok("done")
     style.print_error("CML-E010", "gated")
     captured = capsys.readouterr()
-    assert captured.out == "[OK] done\n"
+    assert captured.out == "\u2713 done\n"
     assert "error[CML-E010]: gated" in captured.err
     assert "\x1b[" not in captured.out + captured.err
+
+
+def test_warning_goes_to_stderr(capsys: object) -> None:
+    style.print_warn("degraded")
+    captured = capsys.readouterr()
+    assert "degraded" in captured.err
+    assert captured.out == ""
 
 
 def test_debug_environment_adds_traceback(env: dict[str, str], config_path: Path) -> None:

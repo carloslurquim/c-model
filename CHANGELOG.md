@@ -8,16 +8,25 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add a centralized, lazy CLI output layer with a semantic blue palette, aligned key-value and table primitives, and shared status messages.
+- Add tests for stdout/stderr separation, JSON cleanliness, terminal capabilities, ASCII fallback, delayed spinner behavior, and real progress totals.
 - Add opt-in `cml beta inspect` diagnostics and `cmodel.beta.inspect_environment()` with Beta stability warnings.
 
 ### Changed
 
+- Make the bare `cml` welcome screen compact and metric-free; replace the large banner with a one-line wordmark.
+- Send warnings, errors, diagnostics, metrics, spinners, and progress to stderr; keep stdout for results and JSON.
+- Use `emit_json()` consistently so JSON responses remain one clean document without banners or styling.
+- Refactor command output to shared primitives and import Rich only when styled terminal rendering is needed.
 - Reorganize tests into `tests/core`, `tests/distribution`, and `tests/experimental` with shared helpers in `tests/support.py`.
 - Replace stale `docs/perf` charts and data with `docs/experimental` documentation.
 - Validate the release tag on manual release runs and remove manual PyPI publishing.
 
 ### Fixed
 
+- Remove invented pull progress totals and report percentages only from real completed and total values.
+- Respect `NO_COLOR`, `TERM=dumb`, `--no-color`, `--plain`, `--quiet`, and reduced motion in terminal capability detection.
+- Stop spinner and progress output from contaminating stdout and clean them up on failure and cancellation.
 - Normalize `v` prefixes before building installer download URLs and test the exact URL.
 - Include package artifacts in the release upload artifact and keep release publication idempotent.
 

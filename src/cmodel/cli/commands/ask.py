@@ -14,6 +14,7 @@ from ..._llm.streaming import StreamChunk, StreamMetrics
 from ...app import RuntimeContext
 from ...errors import LlmError
 from .. import style
+from ..output import emit_json
 
 _ROLES = {"system", "user", "assistant", "tool"}
 
@@ -94,7 +95,8 @@ async def _collect(
 
     def on_token(text: str) -> None:
         if stream_output:
-            style.console().print(text, end="")
+            sys.stdout.write(text)
+            sys.stdout.flush()
 
     return await style.stream_tokens(stream, on_token, metrics)
 
@@ -195,21 +197,15 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
             style.console(stderr=True).print(style.dim("cancelled"))
             return 130
     if args.json:
-        print(
-            json.dumps(
-                {
-                    "ok": True,
-                    "command": "ask",
-                    "data": {"text": text, "retries": retries},
-                    "error": None,
-                    "metrics": metrics.snapshot(),
-                }
-            )
+        emit_json(
+            "ask",
+            data={"text": text, "retries": retries},
+            metrics=metrics.snapshot(),
         )
     elif not stream_output:
-        style.console().print(text)
+        sys.stdout.write(text + "\n")
     if stream_output and not args.json:
-        style.console().print()
+        sys.stdout.write("\n")
     if not getattr(args, "quiet", False):
-        style.console(stderr=True).print(style.dim(_metrics_line(metrics)))
+        sys.stderr.write(_metrics_line(metrics) + "\n")
     return 0

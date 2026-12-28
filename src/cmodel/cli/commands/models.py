@@ -4,32 +4,18 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import json
-import sys
 
 from ...app import RuntimeContext
 from ...errors import LlmError
 from .. import style
-
-
-def _plain_table(headers: list[str], rows: list[list[str]]) -> None:
-    """Print a fixed-width table without third-party rendering."""
-    print(style.plain_table(headers, rows))
+from ..output import emit_json
 
 
 def _table(headers: list[str], rows: list[list[str]], args: argparse.Namespace) -> None:
     """Render a table with rich on a TTY and plain text otherwise."""
-    if not sys.stdout.isatty() or getattr(args, "plain", False) or getattr(args, "no_color", False):
-        _plain_table(headers, rows)
+    if getattr(args, "json", False):
         return
-    from rich.table import Table
-
-    table = Table()
-    for header in headers:
-        table.add_column(header)
-    for row in rows:
-        table.add_row(*row)
-    style.console().print(table)
+    style.print_table(headers, rows)
 
 
 async def _registry(args: argparse.Namespace, context: RuntimeContext) -> dict[str, object]:
@@ -65,7 +51,8 @@ async def _registry(args: argparse.Namespace, context: RuntimeContext) -> dict[s
     if action == "rm":
         name = getattr(args, "name", None) or getattr(args, "model", "")
         deleted = await client.delete_model(name)
-        print(f"deleted: {name}")
+        if not getattr(args, "json", False):
+            style.print_info(f"deleted: {name}")
         return {"deleted": deleted}
     if action == "ps":
         running = await client.ps()
@@ -86,7 +73,8 @@ async def _registry(args: argparse.Namespace, context: RuntimeContext) -> dict[s
         source = getattr(args, "source", "")
         destination = getattr(args, "destination", "")
         await client.copy_model(source, destination)
-        print(f"copied: {source} -> {destination}")
+        if not getattr(args, "json", False):
+            style.print_info(f"copied: {source} -> {destination}")
         return {"copied": True}
     raise LlmError("CML-LLM-003", f"unknown model action: {action}")
 
@@ -95,15 +83,5 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run a model registry command."""
     data = asyncio.run(_registry(args, context))
     if getattr(args, "json", False):
-        print(
-            json.dumps(
-                {
-                    "ok": True,
-                    "command": "models",
-                    "data": data,
-                    "error": None,
-                    "metrics": {},
-                }
-            )
-        )
+        emit_json("models", data=data)
     return 0

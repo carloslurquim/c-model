@@ -14,6 +14,34 @@ commands; `cml COMMAND --help` shows command arguments.
 | `--no-color`, `--plain` | Disable terminal styling |
 | `--quiet`, `--verbose`, `--debug` | Adjust output and diagnostics |
 
+## Output conventions
+
+`cml` uses a restrained blue palette: blue for identity and headings, green for
+success, yellow for warnings and degraded states, red for errors, and muted
+text for secondary information. Symbols accompany status messages so meaning
+never depends on color alone. Success uses `✓`; warnings use `!`. Without
+UTF-8, or with `CML_ASCII=1`, these become `ok:` and `warning:`.
+
+Colors are disabled automatically when output is piped or redirected, and by
+`NO_COLOR`, `TERM=dumb`, `--no-color`, or `--plain`. Tables stay aligned in
+plain output; key-value output uses padded labels. Long terminal output is
+wrapped by Rich on a TTY and remains readable in narrow terminals.
+
+stdout carries primary results, requested content, and JSON. stderr carries
+warnings, errors, metrics, diagnostics, spinners, and progress. `--quiet`
+suppresses nonessential messages but never hides errors. `--verbose` adds
+sandbox diagnostics where available; `--debug` enables debug logging and
+tracebacks for unexpected errors.
+
+A bare `cml` prints a compact wordmark, the installed version, a short command
+list, and a help hint. It never collects system metrics, calls Ollama, or
+makes network requests. `cml --json` returns one JSON document instead.
+
+Spinners appear only on a TTY, start after about 200 ms, and go to stderr. They
+are disabled for fast operations, non-interactive output, reduced motion,
+`--plain`, `--json`, and token streaming. Progress bars use only real
+completed and total values; unknown totals never display invented percentages.
+
 ## Commands without Ollama
 
 ```sh
@@ -29,18 +57,21 @@ cml version
 `status` prints CPU, RAM, and disk percentages. `doctor` reports Ollama
 reachability, sandbox capabilities, and diagnostic details. `config path`
 prints the active configuration file, and `config show` prints the defaults.
-`version` prints the installed version and source Git SHA when available;
+`version` prints the installed and package versions;
 `version --check-github` checks the latest release using the network.
 
 JSON requests are accepted before or after a command. Commands with `--json`
 write one envelope to stdout: `{"ok", "command", "data", "error", "metrics"}`.
-Errors use stable codes and never include ANSI styling or banners.
+Errors use stable codes and never include ANSI styling, banners, progress, or
+diagnostic text on stdout. `cml --json` returns the same envelope for the bare
+invocation.
 
 ## Model commands
 
 `ask`, `chat`, `models`, `model`, `rm`, `ps`, and `pull` use the Ollama client.
 `ask` streams by default; `--no-stream` prints one answer and metrics. `pull`
-prints a summary line when it finishes.
+prints its summary to stderr when it finishes. `ask` and `chat` never show a
+spinner while tokens are streaming; latency metrics are written to stderr.
 
 ```sh
 cml ask "Explain Landlock briefly" --no-stream

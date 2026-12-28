@@ -64,8 +64,19 @@ def test_progress_renders_at_most_ten_times_per_second(
             handle.update(value)
         assert handle.completed == 999
         assert handle.rendered == 0
-    output = capsys.readouterr().out
+    output = capsys.readouterr().err
     assert output.count("pull: ") == 1
+
+
+def test_progress_accepts_unknown_totals(monkeypatch: pytest.MonkeyPatch, capsys: object) -> None:
+    monkeypatch.setattr(style, "animation_enabled", lambda: False)
+    with style.progress("pull", total_bytes=True) as handle:
+        handle.update(1024)
+        assert handle.total is None
+        handle.update(2048, total=4096)
+        assert handle.total == 4096
+    output = capsys.readouterr().err
+    assert "pull: 2.0 KB (50%)" in output
 
 
 def test_stream_tokens_returns_full_text_and_metrics() -> None:

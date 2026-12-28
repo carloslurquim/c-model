@@ -22,6 +22,7 @@ from tests.support import (
 
 pytestmark = pytest.mark.bundle
 
+
 def test_minimal_bundle_commands(tmp_path: Path) -> None:
     if not BUNDLE.exists():
         raise AssertionError("built bundle is missing; run scripts/build.sh before this test")
@@ -116,12 +117,15 @@ def test_doctor_reports_effective_landlock_enforcement(
         doctor, "probe_rules", lambda: {"abi": 10, "status": "active", "reason": "ok"}
     )
     active = doctor_lines(monkeypatch, config_path)
-    assert "landlock_rules: active" in active
-    assert "sandbox: interpreter capabilities + rlimits + Landlock rules" in active
+    assert "landlock_rules:" in active
+    assert "active" in active.split("landlock_rules:")[1].splitlines()[0]
+    assert "sandbox:" in active
+    assert "interpreter capabilities + rlimits + Landlock rules" in active
 
     monkeypatch.setattr(
         doctor, "probe_rules", lambda: {"abi": 10, "status": "degraded", "reason": "EINVAL"}
     )
     degraded = doctor_lines(monkeypatch, config_path)
-    assert "landlock_rules: degraded (EINVAL)" in degraded
-    assert "sandbox: interpreter capabilities + rlimits (kernel enforcement degraded)" in degraded
+    assert "landlock_rules:" in degraded
+    assert "degraded (EINVAL)" in degraded
+    assert "interpreter capabilities + rlimits (kernel enforcement degraded)" in degraded
