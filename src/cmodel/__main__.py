@@ -24,6 +24,7 @@ commands:
   browser      (experimental) browser detection; example: cml browser status
   sandbox      run a command under policy; example: cml sandbox -- ls
   experiments  feature flags; example: cml experiments list
+  beta         (Beta) unstable diagnostics; example: cml beta inspect
   serve        (experimental) loopback API; example: cml serve
   doctor       show environment diagnostics; example: cml doctor
   config       show or edit configuration; example: cml config show

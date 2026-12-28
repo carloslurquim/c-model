@@ -7,6 +7,7 @@ EXPERIMENTS = {
     "browser": "experimental browser and CDP tools",
     "jobs": "experimental jobs.spawn execution",
     "api": "experimental loopback HTTP API",
+    "beta": "Beta diagnostics and unstable APIs",
 }
 
 RISK = {
@@ -16,4 +17,5 @@ RISK = {
     "browser": "high",
     "jobs": "medium",
     "api": "medium",
+    "beta": "medium",
 }

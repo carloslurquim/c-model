@@ -57,9 +57,13 @@ exclude = ["src/cmodel/_llm/stub"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+python_files = ["spec.py", "test_*.py", "*_spec.py", "kernel.py", "store.py", "scheduler.py", "tasks.py", "scripts.py", "auth.py", "browser.py", "banner.py", "style.py", "version.py", "library.py", "config.py"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-markers = ["kernel: requires real Linux kernel isolation (Landlock, seccomp, namespaces)"]
+markers = [
+  "kernel: requires real Linux kernel isolation (Landlock, seccomp, namespaces)",
+  "bundle: requires the built PyInstaller bundle",
+]
 
 [tool.ruff]
 line-length = 100

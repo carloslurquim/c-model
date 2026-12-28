@@ -52,7 +52,7 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
         --yes) YES=1 ;;
         --no-path) NO_PATH=1 ;;
-        --version) [ "$#" -ge 2 ] || fail "--version requires a value"; VERSION=$2; shift ;;
+        --version) [ "$#" -ge 2 ] || fail "--version requires a value"; VERSION=$2; shift; VERSION_SET=1 ;;
         --prefix) [ "$#" -ge 2 ] || fail "--prefix requires a value"; PREFIX=$2; shift ;;
         --release-url) [ "$#" -ge 2 ] || fail "--release-url requires a value"; RELEASE_URL=$2; shift ;;
         --shell) [ "$#" -ge 2 ] || fail "--shell requires a value"; SHELL_NAME=$2; shift ;;
@@ -62,6 +62,14 @@ while [ "$#" -gt 0 ]; do
     shift
 done
 
+case "$VERSION" in
+    v*) VERSION=${VERSION#v} ;;
+esac
+if [ "${VERSION_SET:-0}" -eq 1 ]; then
+    case "$VERSION" in
+        ''|v*|*[!A-Za-z0-9._-]*) fail "invalid release version: $VERSION" ;;
+    esac
+fi
 info "Detecting platform..."
 os=$(uname -s)
 machine=$(uname -m)
@@ -99,15 +107,11 @@ else
             "$temp_dir/release.json" | head -n 1)
     fi
     [ -n "$VERSION" ] || fail "could not resolve a stable release"
+    case "$VERSION" in
+        v*|*[!A-Za-z0-9._-]*) fail "invalid release version: $VERSION" ;;
+    esac
     base="https://github.com/${REPO}/releases/download/v${VERSION}"
 fi
-case "$VERSION" in
-    v*) VERSION=${VERSION#v} ;;
-esac
-case "$VERSION" in
-    ''|v*|*[!A-Za-z0-9._-]*) fail "invalid release version: $VERSION" ;;
-esac
-
 archive="cml-linux-x86_64-${VERSION}.zip"
 ok "Release selected: v${VERSION}"
 info "Downloading C-Model..."

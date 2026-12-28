@@ -6,6 +6,21 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Add opt-in `cml beta inspect` diagnostics and `cmodel.beta.inspect_environment()` with Beta stability warnings.
+
+### Changed
+
+- Reorganize tests into `tests/core`, `tests/distribution`, and `tests/experimental` with shared helpers in `tests/support.py`.
+- Replace stale `docs/perf` charts and data with `docs/experimental` documentation.
+- Validate the release tag on manual release runs and remove manual PyPI publishing.
+
+### Fixed
+
+- Normalize `v` prefixes before building installer download URLs and test the exact URL.
+- Include package artifacts in the release upload artifact and keep release publication idempotent.
+
 ## [0.3.3] - 2026-12-28
 
 ### Added

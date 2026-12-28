@@ -3,12 +3,18 @@ name: release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild and upload
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -17,8 +23,12 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
@@ -27,15 +37,14 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy --strict
       - name: Verify version consistency
-        env:
-          TAG: ${{ github.ref_name }}
         run: uv run python scripts/check_release_consistency.py
-      - run: uv run pytest -q -ra --cov=cmodel --cov-report=term-missing:skip-covered -k "not bundle"
+      - run: uv run pytest -q -ra --cov=cmodel --cov-report=term-missing:skip-covered -m "not bundle and not kernel"
+      - run: uv run pytest -q -ra tests/core/sandbox/kernel.py
       - run: ./scripts/build.sh
       - run: uv build --wheel
       - run: uv build --sdist
       - run: uv run python scripts/perf_gate.py --allow-loaded
-      - run: uv run pytest -q -ra -k bundle
+      - run: uv run pytest -q -ra -m bundle
       - name: Scrubbed minimal loop
         run: |
           set -eu
@@ -47,10 +56,15 @@ jobs:
           env -i PATH=/usr/bin:/bin HOME=/tmp/cml-min LANG=C ./dist/cml/cml config show >/dev/null
       - run: uv run python scripts/collect_build_metrics.py
       - run: uv run python scripts/render_metrics_svg.py
-      - run: cp dist/metrics-latest.svg "dist/cml-metrics-${GITHUB_REF_NAME#v}.svg"
+      - run: cp dist/metrics-latest.svg "dist/cml-metrics-${TAG#v}.svg"
       - name: Extract changelog section
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          case "$TAG" in
+            v*) ;;
+            *) echo "release tag must start with v: $TAG" >&2; exit 1 ;;
+          esac
+          git rev-parse --verify "refs/tags/$TAG^{commit}" >/dev/null
+          version="${TAG#v}"
           awk -v heading="## [${version}]" '
             index($0, heading) == 1 { flag=1; next }
             /^## / { flag=0 }
@@ -84,6 +98,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - name: Download release assets
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
@@ -94,15 +110,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -eu
-          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            gh release edit "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
-              --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
-            gh release upload "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+          if gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" \
+              --title "${TAG}" --notes-file release-notes.md
+            gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" \
               dist/cml-linux-x86_64-*.zip dist/cml-metrics-*.svg dist/SHA256SUMS \
               dist/cmodel_kit-*.tar.gz dist/cmodel_kit-*.whl install.sh --clobber
           else
-            gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+            gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" \
               dist/cml-linux-x86_64-*.zip dist/cml-metrics-*.svg dist/SHA256SUMS \
               dist/cmodel_kit-*.tar.gz dist/cmodel_kit-*.whl install.sh \
-              --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
+              --title "${TAG}" --notes-file release-notes.md
           fi

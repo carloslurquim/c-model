@@ -45,7 +45,6 @@ def main() -> int:
     output = ROOT / f"dist/metrics-{data['version']}-{data['git_sha']}.svg"
     output.write_text(svg, encoding="utf-8")
     (ROOT / "dist/metrics-latest.svg").write_text(svg, encoding="utf-8")
-    (ROOT / "docs/perf/charts/build-metrics.svg").write_text(svg, encoding="utf-8")
     print(output.relative_to(ROOT))
     return 0
 

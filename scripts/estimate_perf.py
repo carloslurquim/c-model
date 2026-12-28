@@ -36,7 +36,9 @@ def main() -> int:
     parser.add_argument("--cpu-factor", type=float, default=1.0)
     parser.add_argument("--disk-factor", type=float, default=1.0)
     parser.add_argument("--memory-factor", type=float, default=1.0)
-    parser.add_argument("--profile", type=Path, default=ROOT / "docs/perf/reference_profile.json")
+    parser.add_argument(
+        "--profile", type=Path, default=ROOT / "docs/experimental/reference_profile.json"
+    )
     parser.add_argument("--metrics", type=Path, default=ROOT / "dist/metrics-latest.json")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()

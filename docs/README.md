@@ -20,7 +20,7 @@ behavior, limits, or error codes.
 
 - [Security and sandbox architecture](security.md): capabilities, Landlock, and error codes.
 - [Performance](performance.md): budgets, synthetic profile, and estimators.
-- [Performance data](perf/README.md): historical raw sample and charts.
+- [Experimental and Beta](experimental/README.md): opt-in features and limits.
 - [Troubleshooting](troubleshooting.md): common setup and runtime failures.
 
 ## Development

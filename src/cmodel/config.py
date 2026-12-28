@@ -89,6 +89,7 @@ class ExperimentsConfig:
     browser: bool = False
     jobs: bool = False
     api: bool = False
+    beta: bool = False
 
 
 @dataclass(frozen=True, slots=True)

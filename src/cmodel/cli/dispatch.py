@@ -33,6 +33,7 @@ _COMMANDS = {
     "browser": "browser",
     "sandbox": "sandbox",
     "experiments": "experiments",
+    "beta": "beta",
     "serve": "serve",
     "doctor": "doctor",
     "config": "config",

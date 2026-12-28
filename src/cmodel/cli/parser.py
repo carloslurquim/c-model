@@ -196,6 +196,11 @@ def build_parser() -> argparse.ArgumentParser:
         child = _common(experiment_actions.add_parser(action))
         child.add_argument("name")
 
+    beta = _common(
+        subparsers.add_parser("beta", help="(Beta) unstable diagnostics; example: cml beta inspect")
+    )
+    _common(beta.add_subparsers(dest="action").add_parser("inspect"))
+
     serve = _common(
         subparsers.add_parser("serve", help="(experimental) loopback API; example: cml serve")
     )
