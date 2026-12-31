@@ -1,4 +1,4 @@
-    """CLI behavior grouped by domain."""
+"""CLI behavior grouped by domain."""
 
 from __future__ import annotations
 
