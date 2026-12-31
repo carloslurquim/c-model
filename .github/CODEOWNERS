@@ -1,0 +1,7 @@
+# CODEOWNERS requests reviews; it is not an enforcement gate until a ruleset
+# requires code-owner review.
+* @carloslurquim
+/.github/ @carloslurquim
+/src/cmodel/_sandbox/ @carloslurquim
+/src/cmodel/api/ @carloslurquim
+/scripts/ @carloslurquim
