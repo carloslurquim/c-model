@@ -100,9 +100,10 @@ class Store:
     def register_task(self, name: str, script_hash: str, schedule: str, now: int) -> None:
         """Register or update one scheduled task."""
         self.execute(
-            "INSERT OR REPLACE INTO tasks(name, script_hash, schedule, enabled, "
-            "created_at, last_run_at) "
-            "VALUES (?, ?, ?, 1, ?, NULL)",
+            "INSERT INTO tasks(name, script_hash, schedule, enabled, created_at, last_run_at) "
+            "VALUES (?, ?, ?, 1, ?, NULL) "
+            "ON CONFLICT(name) DO UPDATE SET script_hash = excluded.script_hash, "
+            "schedule = excluded.schedule",
             (name, script_hash, schedule, now),
         )
 

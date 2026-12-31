@@ -22,6 +22,22 @@ def test_store_schema_and_retention(tmp_path: Path) -> None:
     assert store.query("SELECT * FROM runs") == []
 
 
+def test_register_task_preserves_lifecycle_metadata(tmp_path: Path) -> None:
+    store = Store(tmp_path / "state.db")
+    store.register_task("backup", "old-hash", 'every("1m")', 100)
+    store.set_task_enabled("backup", False)
+    store.execute("UPDATE tasks SET last_run_at = 555 WHERE name = 'backup'")
+
+    store.register_task("backup", "new-hash", 'every("2m")', 200)
+
+    row = store.query("SELECT * FROM tasks WHERE name = 'backup'")[0]
+    assert row["script_hash"] == "new-hash"
+    assert row["schedule"] == 'every("2m")'
+    assert row["enabled"] == 0
+    assert row["created_at"] == 100
+    assert row["last_run_at"] == 555
+
+
 def test_store_rejects_future_schema_and_bounds_events(tmp_path: Path) -> None:
     import sqlite3
 
@@ -41,6 +57,7 @@ def test_store_rejects_future_schema_and_bounds_events(tmp_path: Path) -> None:
 
 def test_store_migrates_schema_one(tmp_path: Path) -> None:
     import sqlite3
+
     path = tmp_path / "old.db"
     connection = sqlite3.connect(path)
     connection.execute("CREATE TABLE schema_version (version INTEGER PRIMARY KEY)")
@@ -113,9 +130,7 @@ def test_missing_registered_script_finishes_run_as_error(tmp_path: Path) -> None
     script.write_text(SCRIPT, encoding="utf-8")
     store = Store(tmp_path / "state.db")
     service = TaskService(store, task_config(), script_dir=tmp_path, state_db=tmp_path / "state.db")
-    service.register(
-        "missing", script, 'every("1m")', CapabilitySet.from_mapping({"store": True})
-    )
+    service.register("missing", script, 'every("1m")', CapabilitySet.from_mapping({"store": True}))
     script.unlink()
     run_id = service.run("missing")
     run = store.query("SELECT * FROM runs WHERE id = ?", (run_id,))[0]
