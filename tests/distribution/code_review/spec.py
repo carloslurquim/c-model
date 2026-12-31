@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from scripts.code_review_bot import (
@@ -34,6 +36,15 @@ def test_config_rules_are_loaded() -> None:
     config = load_config(ROOT / ".github" / "code-review-bot.toml")
     assert config.rules
     assert config.fail_on_high
+
+
+def test_workflow_uses_pull_request_and_trusted_checkout() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "code-review.yml").read_text(encoding="utf-8")
+    assert "pull_request_target" not in workflow
+    assert "pull_request:" in workflow
+    assert "ref: ${{ github.event.pull_request.base.sha }}" in workflow
+    assert "persist-credentials: false" in workflow
+    assert Path(".github/workflows/code-review.yml").exists()
 
 
 def test_findings_ignore_configured_paths_and_marked_lines() -> None:
