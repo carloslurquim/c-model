@@ -80,6 +80,26 @@ def test_nested_scope_cannot_broaden_permissions(tmp_path: Path) -> None:
     outer()
 
 
+def test_caller_scope_narrows_module_level_declaration(tmp_path: Path) -> None:
+    allowed = tmp_path / "allowed"
+    allowed.write_text("yes", encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.write_text("no", encoding="utf-8")
+
+    @cap(fs_read=[tmp_path])
+    def read(path: Path) -> str:
+        return fs.read_text(path)
+
+    @cap(fs_read=[allowed])
+    def caller() -> str:
+        return read(outside)
+
+    assert read(allowed) == "yes"
+    with pytest.raises(CmError) as raised:
+        caller()
+    assert raised.value.code == "CM-E401"
+
+
 def test_nested_async_scope_cannot_broaden() -> None:
     import asyncio
 
