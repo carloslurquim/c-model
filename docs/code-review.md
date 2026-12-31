@@ -4,6 +4,10 @@ C-Model includes a free, dependency-free pull request review bot. It runs on
 GitHub Actions with the built-in GitHub token. No paid plan, external service,
 API key, or extra secret is required.
 
+The workflow uses `pull_request` and checks out the trusted base commit. Fork
+pull requests receive a read-only token, so the bot skips posting comments when
+comment permissions are unavailable.
+
 ## What it checks
 
 The bot reads added lines from the pull request diff and reports configured
