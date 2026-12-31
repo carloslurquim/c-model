@@ -207,7 +207,7 @@ def _post_comment(url: str, token: str, body: str, marker: str) -> None:
         if marker in str(comment.get("body", "")):
             _request(
                 "PATCH",
-                f"{url}/{int(comment['id'])}",
+                f"{url.rsplit('/', 1)[0]}/comments/{int(comment['id'])}",
                 token,
                 payload={"body": body},
             )
