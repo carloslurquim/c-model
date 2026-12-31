@@ -27,14 +27,18 @@ def cap(**capabilities: object) -> Callable[[Callable[P, R]], Callable[P, R]]:
         if isinstance(value, list):
             values[key] = [str(item) for item in value]
     declared = CapabilitySet.from_mapping(values)
-    parent = _CAPS.get()
-    policy = declared if parent is None else parent.intersect(declared, _BASE.get() or Path.cwd())
 
     def decorator(function: Callable[P, R]) -> Callable[P, R]:
         if inspect.iscoroutinefunction(function):
 
             @functools.wraps(function)
             async def async_wrapper(*args: P.args, **kwargs: P.kwargs) -> Any:
+                parent = _CAPS.get()
+                policy = (
+                    declared
+                    if parent is None
+                    else parent.intersect(declared, _BASE.get() or Path.cwd())
+                )
                 token = _CAPS.set(policy)
                 try:
                     return await function(*args, **kwargs)
@@ -45,6 +49,12 @@ def cap(**capabilities: object) -> Callable[[Callable[P, R]], Callable[P, R]]:
 
         @functools.wraps(function)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            parent = _CAPS.get()
+            policy = (
+                declared
+                if parent is None
+                else parent.intersect(declared, _BASE.get() or Path.cwd())
+            )
             token = _CAPS.set(policy)
             try:
                 return function(*args, **kwargs)

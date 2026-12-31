@@ -16,20 +16,20 @@
 
 [author]:      https://github.com/carloslurquim
 
+# C-Model
+
 <div align="left">
 
-  <img src="docs/banner.png" alt="banner">
-
-  <p align="left">
-    <a href="https://github.com/carloslurquim/c-model/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/carloslurquim/c-model/ci.yml?branch=main&amp;style=for-the-badge&amp;labelColor=0D1117&amp;color=0055FF" alt="CI"></a>
-    <a href="https://github.com/carloslurquim/c-model/releases"><img src="https://img.shields.io/github/v/release/carloslurquim/c-model?style=for-the-badge&amp;labelColor=0D1117&amp;color=0055FF" alt="Release"></a>
-    <a href="https://pypi.org/project/cmodel-kit"><img src="https://img.shields.io/pypi/v/cmodel-kit?style=for-the-badge&amp;labelColor=0D1117&amp;color=0055FF" alt="PyPI"></a>
-    <a href="https://pypi.org/project/cmodel-kit"><img src="https://img.shields.io/pypi/dm/cmodel-kit?style=for-the-badge&amp;labelColor=0D1117&amp;color=0055FF" alt="Downloads"></a>
-  </p>
+  <img src="docs/banner.png" alt="C-Model banner">
 
   Linux CLI and `cmodel` library for local AI, sandboxed Python, and scheduled automation.
 
 </div>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/carloslurquim/c-model/ci.yml?branch=main&style=for-the-badge&labelColor=0D1117&color=0055FF)](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/carloslurquim/c-model?style=for-the-badge&labelColor=0D1117&color=0055FF)](https://github.com/carloslurquim/c-model/releases)
+[![PyPI](https://img.shields.io/pypi/v/cmodel-kit?style=for-the-badge&labelColor=0D1117&color=0055FF)](https://pypi.org/project/cmodel-kit)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge&labelColor=0D1117&color=0055FF)](LICENSE)
 
 C-Model runs local Ollama models from the `cml` command-line interface or the
 `cmodel` Python library. It also provides a sandbox runner for Python scripts,
@@ -38,12 +38,11 @@ runner mode applies kernel restrictions to untrusted scripts.
 
 ## Install
 
-> [!TIP]
-> On Linux x86_64, install the current release with the verified installer:
->
-> ```sh
-> curl -fsSL https://github.com/carloslurquim/c-model/releases/latest/download/install.sh | sh
-> ```
+On Linux x86_64, install the current release with the checksum-verified installer:
+
+```sh
+curl -fsSL https://github.com/carloslurquim/c-model/releases/latest/download/install.sh | sh
+```
 
 Download the Linux CLI from [GitHub Releases][release]:
 
@@ -82,7 +81,7 @@ cml config path
 cml config show
 ```
 
-With Ollama running, ask a model:
+With Ollama running:
 
 ```sh
 cml ask "Explain Landlock briefly"
@@ -109,7 +108,7 @@ def summarize(path: str) -> str:
     return llm.ask(f"Summarize: {fs.read_text(path)}")
 ```
 
-Runner mode executes a script with explicit capabilities:
+Runner mode executes Python files with explicit capabilities:
 
 ```python
 from cmodel import cap, fs
@@ -127,7 +126,8 @@ cml run examples/system_report.py
 ```
 
 Library mode is not a sandbox. `@cap` opts trusted calls into capability checks;
-it does not isolate Python code. See [Python scripting][scripting].
+it does not isolate Python code. Legacy `.cm` scripts are unsupported. See
+[Python scripting][scripting].
 
 ## Runner and isolation
 
@@ -138,8 +138,8 @@ boundary. See the [security model][security].
 
 ## Scheduling
 
-Schedule a script with `cml schedule add FILE.py --every 1m`. Inspect stored
-runs with `cml tasks list` and `cml tasks show RUN_ID`. See the
+Schedule a Python script with `cml schedule add FILE.py --every 1m`. Inspect
+stored runs with `cml tasks list` and `cml tasks show RUN_ID`. See the
 [scheduler guide][scheduler].
 
 ## API
@@ -160,10 +160,15 @@ actionlint .github/workflows/*.yml
 ./scripts/build.sh
 ```
 
-See [Development][development] for the test layout, build process,
-performance gates, and contribution guidelines.
-Pull requests use the [Code review bot][review].
+See [Development][development] for the test layout, build process, performance
+gates, and contribution guidelines. Pull requests use the
+[Code review bot][review].
 
 ## License
 
 Released under the [MIT License][license] by [Carlos Lurqui][author].
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md).

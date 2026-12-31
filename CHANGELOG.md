@@ -8,6 +8,15 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Add a 4TU-style README, issue forms, PR template, code of conduct, support routing, CODEOWNERS, supported-version security policy, and pip Dependabot coverage.
+
+### Fixed
+
+- Narrow module-level `@cap` declarations at call time so a caller's smaller scope cannot be bypassed.
+- Align scheduler documentation with CM-E201 rejection of intervals shorter than 60 seconds.
+
+### Added
+
 - Add a centralized, lazy CLI output layer with a semantic blue palette, aligned key-value and table primitives, and shared status messages.
 - Add tests for stdout/stderr separation, JSON cleanliness, terminal capabilities, ASCII fallback, delayed spinner behavior, and real progress totals.
 - Add opt-in `cml beta inspect` diagnostics and `cmodel.beta.inspect_environment()` with Beta stability warnings.

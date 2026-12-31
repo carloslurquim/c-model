@@ -1,0 +1,8 @@
+blank_issues_disabled: true
+contact_links:
+  - name: Questions and usage help
+    url: https://github.com/carloslurquim/c-model/discussions
+    about: Ask questions and discuss ideas in Discussions; use issues for actionable bugs and features.
+  - name: Report a security vulnerability
+    url: https://github.com/carloslurquim/c-model/security/advisories/new
+    about: Report security vulnerabilities privately; do not open a public issue.

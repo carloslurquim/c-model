@@ -4,6 +4,13 @@ C-Model accepts vulnerability reports for the stable CLI, Python package,
 sandbox runtime, scheduler, and packaging scripts. Experimental integrations
 are in scope only for issues that affect shared core code.
 
+## Supported versions
+
+| Version | Supported |
+| ------- | --------- |
+| 0.3.x   | yes       |
+| < 0.3   | no        |
+
 ## Report a vulnerability
 
 Do not open a public issue for an undisclosed vulnerability. Use GitHub's

@@ -1,0 +1,29 @@
+name: Feature request
+description: Propose a specific improvement to cml or cmodel.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What can you not do today? Describe the problem before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the smallest change that would solve the problem.
+    validations:
+      required: true
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Are you willing to contribute this change?
+      options:
+        - Yes, I can open a PR
+        - Yes, with guidance
+        - No
+    validations:
+      required: true
