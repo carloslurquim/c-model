@@ -62,6 +62,8 @@ prints the active configuration file, and `config show` prints the defaults.
 
 JSON requests are accepted before or after a command. Commands with `--json`
 write one envelope to stdout: `{"ok", "command", "data", "error", "metrics"}`.
+`config path --json` returns `data.path`; `config show --json` returns
+`data.toml`; `config edit --json` is unsupported and returns `CML-CFG-005`.
 Errors use stable codes and never include ANSI styling, banners, progress, or
 diagnostic text on stdout. `cml --json` returns the same envelope for the bare
 invocation.

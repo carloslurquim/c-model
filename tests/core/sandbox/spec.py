@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
@@ -27,6 +28,23 @@ from cmodel.runtime.executor import execute
 from cmodel.runtime.protocol import Message, message
 from cmodel.runtime.supervisor import Supervisor
 from tests.support import run_cml, sandbox_request
+
+
+def test_sandbox_json_errors_are_structured(env: dict[str, str], config_path: Path) -> None:
+    missing = run_cml(config_path, env, "--json", "sandbox", "--", "/definitely/missing")
+    assert missing.returncode == 2
+    assert missing.stderr == ""
+    payload = json.loads(missing.stdout)
+    assert payload["ok"] is False
+    assert payload["command"] == "sandbox"
+    assert payload["error"]["code"] == "CML-CLI-002"
+
+    empty = run_cml(config_path, env, "sandbox", "--json")
+    assert empty.returncode == 1
+    assert empty.stderr == ""
+    payload = json.loads(empty.stdout)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "CML-CLI-001"
 
 
 def test_capabilities_deny_by_default() -> None:

@@ -69,6 +69,11 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     )
     if not result.ok:
         error = result.error or {"code": "CM-E504", "message": "script failed"}
+        if getattr(args, "json", False):
+            from ..output import json_error
+
+            emit_json("run", error=json_error(error["code"], error["message"]))
+            return CM_EXIT_CODES.get(error["code"], 4)
         style.print_error(error["code"], error["message"])
         return CM_EXIT_CODES.get(error["code"], 4)
     if getattr(args, "json", False):
