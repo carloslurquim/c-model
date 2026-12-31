@@ -1,63 +1,76 @@
+[ci]:          https://github.com/carloslurquim/c-model/actions/workflows/ci.yml
+[release]:     https://github.com/carloslurquim/c-model/releases/latest
+[license]:     https://github.com/carloslurquim/c-model/blob/main/LICENSE
+
+[pypi]:        https://pypi.org/project/cmodel-kit
+[uv]:          https://docs.astral.sh/uv/
+
+[cli]:         https://github.com/carloslurquim/c-model/blob/main/docs/cli.md
+[config]:      https://github.com/carloslurquim/c-model/blob/main/docs/config.md
+[scripting]:   https://github.com/carloslurquim/c-model/blob/main/docs/python-scripting.md
+[security]:    https://github.com/carloslurquim/c-model/blob/main/docs/security.md
+[scheduler]:   https://github.com/carloslurquim/c-model/blob/main/docs/scheduler.md
+[api]:         https://github.com/carloslurquim/c-model/blob/main/docs/api.md
+[development]: https://github.com/carloslurquim/c-model/blob/main/docs/development.md
+[review]:      https://github.com/carloslurquim/c-model/blob/main/docs/code-review.md
+
+[author]:      https://github.com/carloslurquim
+
 # C-Model
 
-Linux CLI and `cmodel` Python library for local Ollama AI, kernel-restricted
-script execution, and scheduled automation.
+<div align="left">
 
-[![CI](https://img.shields.io/github/actions/workflow/status/carloslurquim/c-model/ci.yml?branch=main)](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/carloslurquim/c-model)](https://github.com/carloslurquim/c-model/releases)
-[![PyPI](https://img.shields.io/pypi/v/cmodel-kit)](https://pypi.org/project/cmodel-kit/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+  <img src="docs/banner.png" alt="C-Model banner">
 
-## Contents
+  Linux CLI and `cmodel` library for local AI, sandboxed Python, and scheduled automation.
 
-[Quick start](#quick-start) · [Python library](#python-library) ·
-[Scheduling](#scheduling) · [CLI commands](#cli-commands) ·
-[Architecture and file layout](#architecture-and-file-layout) ·
-[Data and formats](#data-and-formats) · [Quality assurance](#quality-assurance) ·
-[Contact and support](#contact-and-support) · [Status and limitations](#status-and-limitations) ·
-[License](#license) · [Contributing](#contributing) · [FAQ](#faq)
+</div>
 
-C-Model is for Linux developers who want local model commands, auditable Python
-script runs, and a scheduler without a hosted service. Use `cml` for commands and
-`cmodel` for trusted application code. `cml run` adds Landlock, seccomp,
-rlimits, a static capability manifest, and audit records for untrusted scripts.
+[![CI](https://img.shields.io/github/actions/workflow/status/carloslurquim/c-model/ci.yml?branch=main&style=for-the-badge&labelColor=0D1117&color=0055FF)](https://github.com/carloslurquim/c-model/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/carloslurquim/c-model?style=for-the-badge&labelColor=0D1117&color=0055FF)](https://github.com/carloslurquim/c-model/releases)
+[![PyPI](https://img.shields.io/pypi/v/cmodel-kit?style=for-the-badge&labelColor=0D1117&color=0055FF)](https://pypi.org/project/cmodel-kit)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge&labelColor=0D1117&color=0055FF)](LICENSE)
 
-📂 **scripts and prompts** → ⚙️ **C-Model capabilities and Linux sandbox** → ✅ **local AI results, audited runs, scheduled tasks**
+C-Model runs local Ollama models from the `cml` command-line interface or the
+`cmodel` Python library. It also provides a sandbox runner for Python scripts,
+scheduling, configuration, and diagnostics. Library mode is for trusted code;
+runner mode applies kernel restrictions to untrusted scripts.
 
-- 🎯 **Local AI workflows** — use Ollama through `cml ask`, `cml chat`, and the
-  `cmodel.llm` API.
-- 🛡️ **Explicit capabilities** — declare filesystem, network, model, and exec
-  access with `@cap`; nested scopes narrow at call time.
-- 🧪 **Kernel-backed runs** — `cml run` fails closed when active Landlock
-  enforcement is unavailable.
-- ⏱️ **Durable scheduling** — SQLite stores task definitions, runs, and events;
-  `cml daemon` executes due tasks.
-- 🩺 **Actionable diagnostics** — `cml status`, `cml doctor`, and `cml beta inspect`
-  expose the effective environment.
+## Install
 
-## Quick start
-
-Requires Linux x86_64 for the bundled CLI, or Linux with Python 3.12+ and `uv`
-for source installs. Ollama is needed only for model commands.
+On Linux x86_64, install the current release with the checksum-verified installer:
 
 ```sh
 curl -fsSL https://github.com/carloslurquim/c-model/releases/latest/download/install.sh | sh
 ```
 
-Alternatively, install the Python package and CLI:
+Download the Linux CLI from [GitHub Releases][release]:
+
+```sh
+unzip cml-linux-x86_64-<version>.zip
+cd cml
+./cml --version
+```
+
+Install the library and `cml` CLI from [PyPI][pypi]:
 
 ```sh
 pip install cmodel-kit
 ```
 
-From a source checkout:
+The import remains `cmodel` and the command remains `cml`. For source work,
+install Python 3.12 and [uv][uv]:
 
 ```sh
 uv sync
 uv run cml --version
 ```
 
-These checks work without Ollama:
+To install from this checkout, run `uv pip install .`.
+
+## Quick start
+
+These commands do not require Ollama:
 
 ```sh
 cml --version
@@ -72,169 +85,90 @@ With Ollama running:
 
 ```sh
 cml ask "Explain Landlock briefly"
-cml run examples/system_report.py
 ```
+
+## CLI
+
+`cml --help` lists commands. `cml version` prints the installed version and, in
+source checkouts, the Git SHA. `cml version --check-github` checks the latest
+GitHub release; only that flag uses the network. See the [CLI reference][cli].
+
+`cml config path` prints the active TOML file and `cml config show` prints the
+defaults. See [Configuration][config].
 
 ## Python library
 
-Library mode is for trusted code. `@cap` opts calls into capability checks; it
-does not isolate Python code.
+Library mode is intended for trusted applications:
 
 ```python
 from cmodel import cap, fs, llm
-
 
 @cap(fs_read=["notes"], llm=True)
 def summarize(path: str) -> str:
     return llm.ask(f"Summarize: {fs.read_text(path)}")
 ```
 
-Runner mode uses static declarations before the child process starts:
+Runner mode executes Python files with explicit capabilities:
 
 ```python
 from cmodel import cap, fs
-
 
 @cap(fs_write=["out"])
 def main() -> None:
     fs.write_text("out/report.txt", "ok")
 
-
 if __name__ == "__main__":
     main()
 ```
 
-Save that file as `report.py`, then run:
-
 ```sh
-cml run report.py
+cml run examples/system_report.py
 ```
 
-See [Python scripting](docs/python-scripting.md) for the public API and
-[Security model](docs/security.md) for trust boundaries.
+Library mode is not a sandbox. `@cap` opts trusted calls into capability checks;
+it does not isolate Python code. Legacy `.cm` scripts are unsupported. See
+[Python scripting][scripting].
+
+## Runner and isolation
+
+`cml run` executes a Python file in a spawned child with a static capability
+manifest, rlimits, audit records, and active Landlock enforcement. Missing
+enforcement fails closed. Stdlib and private `cmodel` imports are not a security
+boundary. See the [security model][security].
 
 ## Scheduling
 
-```sh
-cml schedule add report.py --every 1m
-cml schedule list
-cml tasks list
-cml tasks show RUN_ID
-cml daemon
-```
+Schedule a Python script with `cml schedule add FILE.py --every 1m`. Inspect
+stored runs with `cml tasks list` and `cml tasks show RUN_ID`. See the
+[scheduler guide][scheduler].
 
-Schedules use `every("1m")` or five-field `cron(...)` expressions. Intervals
-shorter than 60 seconds are rejected. See [Scheduler](docs/scheduler.md).
+## API
 
-## CLI commands
+The loopback API is experimental, off by default, and has placeholder endpoints.
+See the [API guide][api].
 
-| Command | Use |
-| --- | --- |
-| `cml ask`, `cml chat` | Ask or chat with a local Ollama model |
-| `cml run` | Execute a Python file under capability and kernel restrictions |
-| `cml schedule`, `cml tasks`, `cml daemon` | Register, inspect, and run scheduled scripts |
-| `cml models`, `cml pull`, `cml rm`, `cml ps` | Manage local models |
-| `cml sandbox` | Run an argv command under a declared policy |
-| `cml config`, `cml status`, `cml doctor` | Configure and diagnose the runtime |
-| `cml serve` | Experimental loopback HTTP API, off by default |
-
-See [CLI reference](docs/cli.md) and [Configuration](docs/config.md).
-
-## Architecture and file layout
-
-| Path | Role |
-| --- | --- |
-| `src/cmodel/cli/` | `argparse` command surface and lazy command dispatch |
-| `src/cmodel/_sandbox/` | Landlock, seccomp, rlimits, and capability policy |
-| `src/cmodel/runtime/` | Child protocol, executor, supervisor, scheduler, and SQLite store |
-| `src/cmodel/api/` | Experimental loopback API and bearer-token handling |
-| `src/cmodel/` | Public API modules: `fs`, `llm`, `net`, `sys`, `store`, `config`, `jobs` |
-| `scripts/` | Build, release, smoke, and performance helpers |
-| `tests/core/`, `tests/distribution/`, `tests/experimental/` | Unit, packaging, and opt-in feature tests |
-| `docs/` | Task-oriented guides, reference pages, and troubleshooting |
-| `examples/` | Runnable Python examples |
-
-Naming follows the installed surface: the distribution is `cmodel-kit`, the
-import is `cmodel`, and the command is `cml`. Configuration keys use lowercase
-`section.key`; environment overrides use `CML_SECTION_KEY` or the higher-priority
-`CMODEL_SECTION_KEY`. Source files are lowercase with underscores, tests use
-`test_*.py` or domain filenames, and documentation uses lowercase hyphens.
-
-## Data and formats
-
-| Data | Format | Location |
-| --- | --- | --- |
-| Configuration | TOML | File printed by `cml config path` |
-| Task definitions, runs, and events | SQLite with WAL | Configured `paths.state` |
-| CLI results and errors | JSON envelopes with `--json` | stdout and stderr |
-| Streaming API responses | Server-sent events | Experimental API only |
-| Build and diagnostic reports | Text, JSON, and generated SVG | `dist/` during local builds |
-
-No user data is collected by the CLI. `cml version --check-github` is the only
-documented command that contacts GitHub, and network access otherwise requires
-an explicit capability.
-
-## Quality assurance
+## Development
 
 ```sh
 uv sync --locked --all-groups
+uv run pytest -q
 uv run ruff check .
 uv run mypy --strict
-uv run pytest -q
+uv audit --locked
 uv build --wheel
 actionlint .github/workflows/*.yml
-shellcheck scripts/*.sh install.sh
 ./scripts/build.sh
 ```
 
-CI also runs `uv audit --locked`, the release consistency check, kernel
-isolation tests, performance gates, bundle tests, and a scrubbed-minimal
-CLI loop. See [Development](docs/development.md) and
-[Documentation index](docs/README.md).
-
-## Contact and support
-
-- Questions and ideas: [GitHub Discussions](https://github.com/carloslurquim/c-model/discussions)
-- Bugs and features: [issue forms](https://github.com/carloslurquim/c-model/issues/new/choose)
-- Vulnerabilities: [SECURITY.md](SECURITY.md); never open a public security issue
-- Maintainer: [Carlos Lurqui](https://github.com/carloslurquim)
-
-## Status and limitations
-
-C-Model is Beta and Linux-only. Stdlib and private `cmodel` imports are not a
-security boundary by themselves. The loopback API is experimental, disabled by
-default, and its model/task endpoints are placeholders. Library mode is not a
-sandbox. See [Troubleshooting](docs/troubleshooting.md) and
-[Experimental features](docs/experimental/README.md).
+See [Development][development] for the test layout, build process, performance
+gates, and contribution guidelines. Pull requests use the
+[Code review bot][review].
 
 ## License
 
-Released under the [MIT License](LICENSE) by
-[Carlos Lurqui](https://github.com/carloslurquim).
+Released under the [MIT License][license] by [Carlos Lurqui][author].
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and
-[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-
-## FAQ
-
-### Does the library sandbox trusted code?
-
-No. `cmodel` capability checks control guarded calls in trusted code. Use
-`cml run` when the script itself is untrusted.
-
-### Which platforms are supported?
-
-Linux only. The bundled CLI is Linux x86_64; source installs require Python
-3.12 or newer and rely on Linux isolation primitives.
-
-### What if Landlock is unavailable?
-
-Runner mode fails closed with CM-E702. `cml doctor` reports the kernel and
-sandbox state.
-
-### Why is the API placeholder?
-
-The loopback API is opt-in and experimental. Its model and task routes do not
-return real data; use `cml` or the Python library instead.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md).
