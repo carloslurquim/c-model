@@ -19,7 +19,7 @@ accept numbers, ranges, lists, steps, and month or weekday names. Invalid
 expressions fail with CM-E201. Cron evaluation uses UTC internally, searches
 up to five years ahead so leap-day expressions such as `0 8 29 2 *` work, and
 applies deterministic jitter in the range +/-30 seconds by default. Intervals
-shorter than 60 seconds are raised to 60 seconds. The injectable clock in
+shorter than 60 seconds are rejected at registration and execution. The injectable clock in
 `cmodel.runtime.scheduler.Scheduler` keeps firing tests deterministic.
 
 Jitter comes from a hash of the task name and fire time. The same task and
