@@ -24,7 +24,7 @@ classifiers = [
 dependencies = [
     "ollama>=0.6,<1",
     "psutil>=7,<8",
-    "rich>=14,<15",
+    "rich>=14,<16",
     "websockets>=15,<16",
 ]
 
