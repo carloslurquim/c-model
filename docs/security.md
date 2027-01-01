@@ -105,6 +105,8 @@ A modified file fails with CM-E705 before execution.
 | CML-CFG-002 | Invalid config value or CLI input | 1 |
 | CML-CFG-003 | Invalid config selection or combination | 1 |
 | CML-CFG-004 | Config file cannot be read | 1 |
+| CML-CLI-001 | Invalid CLI input or usage | 1 |
+| CML-CLI-002 | Requested command was not found | 2 |
 | CM-E401 | Filesystem read or write denied | 6 |
 | CM-E402 | Network or redirect host denied | 6 |
 | CM-E403 | LLM capability denied | 6 |

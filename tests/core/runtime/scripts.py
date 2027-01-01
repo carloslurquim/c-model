@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import socket
 from pathlib import Path
 
@@ -65,6 +66,14 @@ def test_python_minimal_import_and_errors(
     failure_result = run_cml(config_path, env, "run", str(failure))
     assert failure_result.returncode == 4
     assert "CM-E504" in failure_result.stderr
+
+    json_failure = run_cml(config_path, env, "--json", "run", str(failure))
+    assert json_failure.returncode == 4
+    assert json_failure.stderr == ""
+    payload = json.loads(json_failure.stdout)
+    assert payload["ok"] is False
+    assert payload["command"] == "run"
+    assert payload["error"]["code"] == "CM-E504"
 
 
 def test_runner_requires_cap_and_denies_imports(

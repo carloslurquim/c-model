@@ -8,6 +8,7 @@ import pytest
 
 from scripts.code_review_bot import (
     _api_url,
+    _post_comment,
     _request,
     find_findings,
     load_config,
@@ -68,6 +69,37 @@ def test_api_url_requires_https() -> None:
     )
     with pytest.raises(ValueError):
         _request("GET", "http://api.github.com", "token")
+
+
+def test_post_comment_updates_existing_issue_comment(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str, str, dict[str, str] | None]] = []
+    comment_url = _api_url("https://api.github.com", "o/r", "issues/18/comments")
+
+    def fake_request(
+        method: str,
+        url: str,
+        token: str,
+        *,
+        payload: dict[str, str] | None = None,
+        accept: str = "application/vnd.github+json",
+    ) -> bytes:
+        calls.append((method, url, payload))
+        return (
+            b'[{"id": 7, "body": "<!-- c-model-code-review-bot --> old", '
+            b'"url": "https://api.github.com/repos/o/r/issues/comments/7"}]'
+        )
+
+    monkeypatch.setattr("scripts.code_review_bot._request", fake_request)
+    marker = "<!-- c-model-code-review-bot -->"
+    _post_comment(comment_url, "token", f"{marker} new", marker)
+    assert calls == [
+        ("GET", f"{comment_url}?per_page=100", None),
+        (
+            "PATCH",
+            "https://api.github.com/repos/o/r/issues/comments/7",
+            {"body": "<!-- c-model-code-review-bot --> new"},
+        ),
+    ]
 
 
 @pytest.mark.parametrize(

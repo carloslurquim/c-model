@@ -6,17 +6,11 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-01-01
+
 ### Added
 
 - Add a 4TU-style README, issue forms, PR template, code of conduct, support routing, CODEOWNERS, supported-version security policy, and pip Dependabot coverage.
-
-### Fixed
-
-- Narrow module-level `@cap` declarations at call time so a caller's smaller scope cannot be bypassed.
-- Align scheduler documentation with CM-E201 rejection of intervals shorter than 60 seconds.
-
-### Added
-
 - Add a centralized, lazy CLI output layer with a semantic blue palette, aligned key-value and table primitives, and shared status messages.
 - Add tests for stdout/stderr separation, JSON cleanliness, terminal capabilities, ASCII fallback, delayed spinner behavior, and real progress totals.
 - Add opt-in `cml beta inspect` diagnostics and `cmodel.beta.inspect_environment()` with Beta stability warnings.
@@ -33,6 +27,11 @@ to Semantic Versioning (https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Narrow module-level `@cap` declarations at call time so a caller's smaller scope cannot be bypassed.
+- Align scheduler documentation with CM-E201 rejection of intervals shorter than 60 seconds.
+- Enforce one JSON envelope for `config path --json` and `config show --json`, reject `config edit --json` with `CML-CFG-005`, and return structured errors from failed `run --json` and sandbox validation.
+- Add `CML-CLI-001` and `CML-CLI-002` for CLI usage and unknown-command errors.
+- Update the existing code review bot comment through the issue comment API URL instead of a PR-scoped comment URL.
 - Remove invented pull progress totals and report percentages only from real completed and total values.
 - Respect `NO_COLOR`, `TERM=dumb`, `--no-color`, `--plain`, `--quiet`, and reduced motion in terminal capability detection.
 - Stop spinner and progress output from contaminating stdout and clean them up on failure and cancellation.
@@ -313,7 +312,8 @@ Initial public release.
 - Store API tokens with 0600 permissions and compare bearer tokens in constant time.
 - Record degraded Landlock enforcement in audit events.
 
-[Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/carloslurquim/c-model/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/carloslurquim/c-model/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/carloslurquim/c-model/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/carloslurquim/c-model/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/carloslurquim/c-model/compare/v0.3.0...v0.3.1

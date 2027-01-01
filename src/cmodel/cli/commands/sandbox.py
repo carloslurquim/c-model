@@ -24,7 +24,6 @@ from ..._sandbox.rlimits import apply as apply_rlimits
 from ...app import RuntimeContext
 from ...config import strict_sandbox
 from ...errors import EXIT_LIMIT, CmlError
-from .. import style
 
 _CONTEXT = get_context("spawn")
 _SAFE_ENV = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
@@ -140,15 +139,11 @@ def run(args: argparse.Namespace, context: RuntimeContext) -> int:
     """Run a command with read-only cwd and no network by default."""
     argv = _argv(args)
     if not argv:
-        style.console(stderr=True).print(
-            style.warn("usage: cml sandbox [--read DIR] ... -- cmd...")
-        )
-        return 1
+        raise CmlError("CML-CLI-001", "usage: cml sandbox [--read DIR] ... -- cmd...")
     cwd = Path.cwd()
     executable = shutil.which(argv[0])
     if executable is None:
-        style.console(stderr=True).print(style.error(f"command not found: {argv[0]}"))
-        return 2
+        raise CmlError("CML-CLI-002", f"command not found: {argv[0]}", exit_code=2)
     timeout = getattr(args, "timeout", None)
     if timeout is not None and timeout <= 0:
         raise CmlError("CML-CFG-002", "sandbox timeout must be positive")

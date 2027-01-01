@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
+import pty
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 from cmodel import __version__
 from cmodel.cli import style
@@ -71,6 +75,64 @@ def test_json_contract_is_consistent(tmp_path: Path) -> None:
     unknown = run_cli("tasks", "show", "missing", "--json", env=env)
     assert unknown.returncode == 4
     assert json.loads(unknown.stdout)["error"]["code"] == "CM-E501"
+
+
+@pytest.mark.parametrize("flag_position", ("before", "after"))
+def test_config_json_output_is_machine_readable(tmp_path: Path, flag_position: str) -> None:
+    env = bare_env(tmp_path / f"config-json-{flag_position}")
+    flag = "--json"
+    path_argv = (flag, "config", "path") if flag_position == "before" else ("config", "path", flag)
+    path = run_cli(*path_argv, env=env)
+    assert path.returncode == 0, path.stderr
+    assert path.stderr == ""
+    path_payload = json.loads(path.stdout)
+    assert path_payload["ok"] is True
+    assert path_payload["command"] == "config"
+    assert set(path_payload["data"]) == {"path"}
+
+    show_argv = (flag, "config", "show") if flag_position == "before" else ("config", "show", flag)
+    show = run_cli(*show_argv, env=env)
+    assert show.returncode == 0, show.stderr
+    assert show.stderr == ""
+    show_payload = json.loads(show.stdout)
+    assert show_payload["ok"] is True
+    assert show_payload["command"] == "config"
+    assert "[core]" in show_payload["data"]["toml"]
+    assert "\x1b[" not in show.stdout
+
+
+def test_config_edit_json_is_unsupported(tmp_path: Path) -> None:
+    env = bare_env(tmp_path / "config-edit-json")
+    result = run_cli("config", "edit", "--json", env=env)
+    assert result.returncode == 1
+    assert result.stderr == ""
+    payload = json.loads(result.stdout)
+    assert payload["ok"] is False
+    assert payload["command"] == "config"
+    assert payload["error"]["code"] == "CML-CFG-005"
+    assert "\x1b[" not in result.stdout
+
+
+def test_config_edit_json_is_unsupported_with_tty(tmp_path: Path) -> None:
+    master, slave = pty.openpty()
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "cmodel", "config", "edit", "--json"],
+            cwd=ROOT,
+            env={**bare_env(tmp_path / "config-edit-tty"), "EDITOR": "true"},
+            stdin=slave,
+            stdout=slave,
+            stderr=slave,
+            check=False,
+        )
+        output = os.read(master, 65536).decode("utf-8")
+    finally:
+        os.close(master)
+        os.close(slave)
+    assert result.returncode == 1
+    payload = json.loads(output)
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "CML-CFG-005"
 
 
 def test_sandbox_help_lists_command_options() -> None:
