@@ -84,7 +84,10 @@ def test_post_comment_updates_existing_issue_comment(monkeypatch: pytest.MonkeyP
         accept: str = "application/vnd.github+json",
     ) -> bytes:
         calls.append((method, url, payload))
-        return b'[{"id": 7, "body": "<!-- c-model-code-review-bot --> old"}]'
+        return (
+            b'[{"id": 7, "body": "<!-- c-model-code-review-bot --> old", '
+            b'"url": "https://api.github.com/repos/o/r/issues/comments/7"}]'
+        )
 
     monkeypatch.setattr("scripts.code_review_bot._request", fake_request)
     marker = "<!-- c-model-code-review-bot -->"
@@ -93,7 +96,7 @@ def test_post_comment_updates_existing_issue_comment(monkeypatch: pytest.MonkeyP
         ("GET", f"{comment_url}?per_page=100", None),
         (
             "PATCH",
-            "https://api.github.com/repos/o/r/issues/18/comments/7",
+            "https://api.github.com/repos/o/r/issues/comments/7",
             {"body": "<!-- c-model-code-review-bot --> new"},
         ),
     ]
