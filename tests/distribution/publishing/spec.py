@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from scripts import publish_pypi
+from tests.support import ROOT
 
 
 def test_expected_artifacts_match_project_version(tmp_path: Path) -> None:
@@ -36,6 +37,12 @@ def test_publish_environment_uses_uv_token() -> None:
     env = publish_pypi.publish_environment("secret-token", {"PATH": "/usr/bin"})
     assert env["UV_PUBLISH_TOKEN"] == "secret-token"
     assert env["PATH"] == "/usr/bin"
+
+
+def test_publish_workflow_supports_manual_release_tag() -> None:
+    workflow = (ROOT / ".github" / "workflows" / "publish-pypi.yml").read_text(encoding="utf-8")
+    assert "workflow_dispatch:" in workflow
+    assert "inputs.tag || github.event.release.tag_name" in workflow
 
 
 def test_main_fails_without_token(tmp_path: Path) -> None:
